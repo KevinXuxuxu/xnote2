@@ -1,4 +1,4 @@
-use crate::models::daily_summary::{DailySummary, DailySummaryQuery, EventItem, MealItem};
+use crate::models::daily_summary::{DailySummary, DailySummaryQuery, DrinkItem, EventItem, MealItem};
 use actix_web::{web, HttpResponse, Result};
 use chrono::NaiveDate;
 use sqlx::PgPool;
@@ -116,6 +116,7 @@ async fn build_daily_summaries(
         drink_aggregated AS (
             SELECT 
                 d.date,
+                d.id as drink_id,
                 d.name as drink_name,
                 array_agg(pe.name ORDER BY 
                     CASE 
@@ -134,6 +135,7 @@ async fn build_daily_summaries(
         drink_formatted AS (
             SELECT 
                 date,
+                drink_id,
                 TRIM(CONCAT_WS(' ',
                     CASE 
                         WHEN array_length(people_names, 1) > 0 AND NOT (array_length(people_names, 1) = 2 AND people_names = ARRAY['xx', 'ww']) 
@@ -157,7 +159,7 @@ async fn build_daily_summaries(
             COALESCE(breakfast.meals, ARRAY[]::json[]) as "breakfast!",
             COALESCE(lunch.meals, ARRAY[]::json[]) as "lunch!",
             COALESCE(dinner.meals, ARRAY[]::json[]) as "dinner!",
-            COALESCE(drinks.drink_list, ARRAY[]::text[]) as "drinks!",
+            COALESCE(drinks.drink_list, ARRAY[]::json[]) as "drinks!",
             COALESCE(events.event_list, ARRAY[]::json[]) as "events!"
         FROM date_range dr
         LEFT JOIN (
@@ -205,7 +207,7 @@ async fn build_daily_summaries(
         LEFT JOIN (
             SELECT 
                 date,
-                array_agg(formatted_drink) as drink_list
+                array_agg(json_build_object('id', drink_id, 'text', formatted_drink)) as drink_list
             FROM drink_formatted
             GROUP BY date
         ) drinks ON dr.date = drinks.date
@@ -241,13 +243,20 @@ async fn build_daily_summaries(
                     .collect()
             };
 
+            let parse_drinks = |drinks: Vec<serde_json::Value>| -> Vec<DrinkItem> {
+                drinks
+                    .into_iter()
+                    .filter_map(|drink| serde_json::from_value(drink).ok())
+                    .collect()
+            };
+
             DailySummary {
                 date: row.date.expect("Date should always be present"),
                 day_of_week: row.day_of_week.unwrap_or_else(|| "Unknown".to_string()),
                 breakfast: parse_meals(row.breakfast),
                 lunch: parse_meals(row.lunch),
                 dinner: parse_meals(row.dinner),
-                drinks: row.drinks,
+                drinks: parse_drinks(row.drinks),
                 events: parse_events(row.events),
             }
         })

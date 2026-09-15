@@ -210,7 +210,7 @@ class CalendarView {
             }
         }
 
-        const drinks = (day.drinks || []).map((d) => ({ d, match: this.textMatches(d, term) }));
+        const drinks = (day.drinks || []).map((d) => ({ d, match: this.textMatches(d.text, term) }));
 
         const activities = (day.events || []).map((ev) => ({
             ev,
@@ -236,7 +236,8 @@ class CalendarView {
                 }
             }
 
-            const drinkNames = (filterItems ? drinks.filter((d) => d.match) : drinks).map((d) => d.d);
+            const shownDrinks = filterItems ? drinks.filter((d) => d.match) : drinks;
+            const drinkNames = shownDrinks.map((d) => d.d.text);
             if (drinkNames.length) {
                 out.push({
                     title: drinkNames.join(', '),
@@ -245,7 +246,10 @@ class CalendarView {
                     backgroundColor: CalendarView.DRINK_COLOR,
                     borderColor: CalendarView.DRINK_COLOR,
                     textColor: CalendarView.TEXT_COLOR,
-                    extendedProps: { kind: 'drink' },
+                    extendedProps: {
+                        kind: 'drink',
+                        drinkIds: shownDrinks.map((d) => d.d.id),
+                    },
                 });
             }
         }
@@ -306,7 +310,7 @@ class CalendarView {
         } else if (p.kind === 'event') {
             if (p.id) es.editEventById(p.id);
         } else if (p.kind === 'drink') {
-            alert('Drink editing is not available from the calendar view. Please use the table view or the Drinks page.');
+            if (p.drinkIds && p.drinkIds.length) es.editDrinkByIds(p.drinkIds);
         }
     }
 

@@ -90,6 +90,11 @@ class DetailForms {
                     this.openMealEditor([mealDetails], [id]);
                     return;
                 }
+                if (eventType === 'drink') {
+                    const drinkDetails = await apiClient.getDrinkDetails(id);
+                    this.openDrinkEditor([drinkDetails], [id]);
+                    return;
+                }
                 // Edit existing event
                 this.currentData = await apiClient.getEventDetails(id, eventType);
                 this.modalTitle.textContent = `Edit ${this.capitalize(eventType)}`;
@@ -141,6 +146,32 @@ class DetailForms {
         this.modalTitle.textContent = mealIds.length > 1
             ? `Edit ${mealIds.length} Meals`
             : 'Edit Meal';
+        this.renderForm();
+        this.modal.style.display = 'block';
+    }
+
+    /**
+     * Open the edit form for one or more drinks that share a day's cell.
+     * All drinks are edited through one form; on save they are reconciled so
+     * added drinks are created and removed ones are deleted.
+     *
+     * @param {Array} drinkDetails - DrinkDetail objects, one per DB drink row
+     * @param {Array<number>} ids - drink IDs being edited
+     */
+    openDrinkEditor(drinkDetails, ids) {
+        const drinks = Array.isArray(drinkDetails) ? drinkDetails : [drinkDetails];
+        const drinkIds = (ids && ids.length) ? ids.slice() : drinks.map((d) => d.id);
+
+        this.currentData = {
+            drinks: drinks,
+            isMultiDrink: drinkIds.length > 1
+        };
+        this.currentEventIds = drinkIds;
+        this.currentEventId = drinkIds.length === 1 ? drinkIds[0] : null;
+        this.currentEventType = 'drink';
+        this.modalTitle.textContent = drinkIds.length > 1
+            ? `Edit ${drinkIds.length} Drinks`
+            : 'Edit Drink';
         this.renderForm();
         this.modal.style.display = 'block';
     }
@@ -479,19 +510,39 @@ class DetailForms {
 
     renderDrinkForm() {
         const data = this.currentData;
+        const isEditMode = window.formLogic.isEditMode(this.currentEventId, this.currentEventIds);
+        const isMultiDrink = data.isMultiDrink || false;
+
+        // Use the first drink as template (a day's cell shares date/people).
+        const templateDrink = isEditMode && data.drinks && data.drinks.length > 0 ? data.drinks[0] : data;
+        const drinkDate = templateDrink.date || window.dateUtils.getTodayLocal();
+        const people = isEditMode ? (templateDrink.people || []) : (data.people || []);
+        const selectedNames = isEditMode
+            ? window.drinkLogic.selectedDrinkNames(data)
+            : (data.name ? [data.name] : []);
+
+        const multiDrinkInfo = isMultiDrink ? `
+            <div class="multi-meal-info" style="background-color: #e3f2fd; padding: 10px; border-radius: 4px; margin-bottom: 15px;">
+                <strong>Editing ${data.drinks.length} drinks</strong>
+                <p style="margin: 5px 0 0 0; font-size: 14px; color: #666;">
+                    Add or remove drinks below; date and people apply to all ${data.drinks.length} drinks
+                </p>
+            </div>
+        ` : '';
 
         this.modalBody.innerHTML = `
             <form id="drinkForm">
+                ${multiDrinkInfo}
                 <div class="form-group">
                     <label for="drinkDate">Date</label>
-                    <input type="date" id="drinkDate" name="date" value="${data.date || ''}" required>
+                    <input type="date" id="drinkDate" name="date" value="${drinkDate}" required>
                 </div>
                 
                 <div class="form-group">
                     <label for="drinkName">Drinks</label>
                     <select id="drinkName" name="drinks" multiple required>
                         ${this.enumData.drinkOptions.map(option =>
-            `<option value="${option.name}" ${data.name === option.name ? 'selected' : ''}>${option.name}</option>`
+            `<option value="${option.name}" ${selectedNames.includes(option.name) ? 'selected' : ''}>${option.name}</option>`
         ).join('')}
                     </select>
                 </div>
@@ -499,7 +550,7 @@ class DetailForms {
                 <div class="form-group">
                     <label for="drinkPeople">People</label>
                     <select id="drinkPeople" name="people" multiple>
-                        ${this.renderPeopleOptions(data.people)}
+                        ${this.renderPeopleOptions(people)}
                     </select>
                 </div>
             </form>
@@ -723,25 +774,7 @@ class DetailForms {
     }
 
     transformDrinkData(data) {
-        // Base drink data shared by all drinks
-        const baseDrink = {
-            date: data.date,
-            people_ids: this.getPeopleIds(data.people)
-        };
-
-        // Get the selected drinks
-        const drinkNames = data.drinks || [];
-        if (drinkNames.length === 0) {
-            throw new Error('Please select at least one drink');
-        }
-
-        // Create multiple drink objects, one for each selected drink
-        const drinks = drinkNames.map(drinkName => ({
-            ...baseDrink,
-            name: drinkName
-        }));
-
-        return drinks;
+        return window.drinkLogic.buildDrinkPayloads(data, this.getPeopleIds(data.people));
     }
 
     async createEvent(formData) {
@@ -790,8 +823,13 @@ class DetailForms {
             }
             case 'event':
                 return await apiClient.updateEvent(this.currentEventId, formData);
-            case 'drink':
-                return await apiClient.updateDrink(this.currentEventId, formData);
+            case 'drink': {
+                const desiredDrinks = Array.isArray(formData) ? formData : [formData];
+                if (desiredDrinks.length === 0) {
+                    throw new Error('No drink data to update');
+                }
+                return await this.reconcileDrinks(desiredDrinks);
+            }
         }
     }
 
@@ -818,6 +856,42 @@ class DetailForms {
         }
         for (const id of plan.deletes) {
             await apiClient.deleteMeal(id);
+        }
+
+        const updated = plan.updates.length;
+        const created = plan.creates.length;
+        const deleted = plan.deletes.length;
+
+        return {
+            message: `Updated ${updated}, added ${created}, removed ${deleted}`,
+            updated,
+            created,
+            deleted,
+        };
+    }
+
+    /**
+     * Reconcile the day's existing drinks with the form's desired set:
+     * update drinks whose name is unchanged, create newly selected names, and
+     * delete removed ones. Matching lives in `drink-logic.js`; this method only
+     * performs the API calls.
+     */
+    async reconcileDrinks(desiredDrinks) {
+        const data = this.currentData || {};
+        const existing = (data.drinks && data.drinks.length > 0)
+            ? data.drinks.filter(Boolean)
+            : (data.id ? [data] : []);
+
+        const plan = window.drinkLogic.planDrinkReconcile(existing, desiredDrinks);
+
+        for (const { id, drink } of plan.updates) {
+            await apiClient.updateDrink(id, drink);
+        }
+        for (const drink of plan.creates) {
+            await apiClient.createDrink(drink);
+        }
+        for (const id of plan.deletes) {
+            await apiClient.deleteDrink(id);
         }
 
         const updated = plan.updates.length;

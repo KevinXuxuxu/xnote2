@@ -327,7 +327,10 @@ class EventSpreadsheet {
         td.className = td.className.replace(/event-type-\w+/g, '');
 
         if (value && Array.isArray(value) && value.length > 0) {
-            td.textContent = value.join(', ');
+            td.textContent = value
+                .map((drink) => (typeof drink === 'string' ? drink : (drink && drink.text) || ''))
+                .filter(Boolean)
+                .join(', ');
             td.className += ' event-type-drink';
         }
     }
@@ -473,7 +476,8 @@ class EventSpreadsheet {
         // Check drinks
         if (row.drinks && Array.isArray(row.drinks)) {
             for (const drink of row.drinks) {
-                if (drink.toLowerCase().includes(searchTerm)) return true;
+                const text = typeof drink === 'string' ? drink : (drink && drink.text);
+                if (text && text.toLowerCase().includes(searchTerm)) return true;
             }
         }
 
@@ -1147,14 +1151,34 @@ class EventSpreadsheet {
     /**
      * Open drink for editing
      */
-    openDrinkForEditing(row) {
+    async openDrinkForEditing(row) {
         const rowData = this.filteredData[row];
         if (!rowData || !rowData.drinks || rowData.drinks.length === 0) return;
 
-        // The daily summary API only provides drink names as formatted strings, not IDs
-        // This makes it impossible to identify which specific drink to edit
-        // Drink editing would require API enhancements to include drink IDs in the daily summary
-        alert('Drink editing is not available from the daily view. The daily summary only shows drink names without IDs. Please use the Drinks page to edit drinks.');
+        const ids = rowData.drinks
+            .map((drink) => drink && drink.id)
+            .filter((id) => id !== null && id !== undefined);
+        if (ids.length === 0) return;
+
+        await this.editDrinkByIds(ids);
+    }
+
+    /**
+     * Fetch and open one or more drinks that belong to the same day's cell.
+     * Reused by both the table (cell double-click) and the calendar (chip click).
+     */
+    async editDrinkByIds(ids) {
+        if (!ids || ids.length === 0) return;
+        try {
+            const drinkDetails = await Promise.all(ids.map((id) => apiClient.getDrinkDetails(id)));
+
+            if (window.detailForms) {
+                window.detailForms.openDrinkEditor(drinkDetails, ids);
+            }
+        } catch (error) {
+            console.error('Failed to fetch drink details for editing:', error);
+            alert('Failed to load drink details for editing. Please try again.');
+        }
     }
 
     /**

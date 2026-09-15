@@ -43,6 +43,7 @@ meal-logic.js   | 100.00 |    91.54 |  100.00 |
 | Module | Holds | Test |
 | --- | --- | --- |
 | `static/js/meal-logic.js` | Meal display formatting, daily-summary cell merging, edit reconcile (`planMealReconcile`), food-source keys, form payloads | `tests/js/meal-logic.test.js` |
+| `static/js/drink-logic.js` | Drink edit reconcile (`planDrinkReconcile`), selected names, form payloads | `tests/js/drink-logic.test.js` |
 | `static/js/form-logic.js` | Edit-mode detection and post-save modal decision (shared by meal/event/drink) | `tests/js/form-logic.test.js` |
 
 ### Testable logic still inside page classes (not yet extracted)
@@ -55,7 +56,7 @@ a `*-logic.js` module before testing.
 | Daily-view filtering | `spreadsheet.js`, `calendar.js` | `rowMatchesSearch`, `rowMatchesActivityType`, `getColumnEventType`, `CalendarView.filterDays`, `buildEvents`/`buildDayEvents`/`mealEvent`/`activityEvent` |
 | Form validation | every `*-form.js` | `validateForm` (note the `restaurant-form` price rule) |
 | Duplicate detection | `utils.js` | `duplicateUtils.isPotentialDuplicate`, `findPotentialDuplicates` |
-| Event/drink transforms | `detail-forms.js` | `transformEventData`, `transformDrinkData`, `extractEventInfo`, `getPeopleIds`, `getFoodSourceMealType` |
+| Event/drink transforms | `detail-forms.js` | `transformEventData`, `extractEventInfo`, `getPeopleIds`, `getFoodSourceMealType` |
 | Dates & URL filters | `utils.js`, `main.js`, `spreadsheet.js` | `dateUtils.formatLocalDate`, `isValidDate`, `getUrlFilters`, `updateUrlFilters`, `getDefaultStartDate`/`getDefaultEndDate` |
 | Manage-page search | `*-spreadsheet.js` | `activityMatchesSearch`, `productMatchesSearch`, `personMatchesSearch`, `recipeMatchesSearch`, `restaurantMatchesSearch`, `drinkOptionMatchesSearch` |
 

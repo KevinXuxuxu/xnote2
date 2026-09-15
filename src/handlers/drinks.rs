@@ -129,15 +129,167 @@ async fn get_drink(pool: web::Data<PgPool>, path: web::Path<i32>) -> Result<Http
     }
 }
 
-async fn update_drink(_pool: web::Data<PgPool>, _path: web::Path<i32>) -> Result<HttpResponse> {
+async fn update_drink(
+    pool: web::Data<PgPool>,
+    path: web::Path<i32>,
+    drink_data: web::Json<CreateDrink>,
+) -> Result<HttpResponse> {
+    let drink_id = path.into_inner();
+
+    let mut tx = match pool.begin().await {
+        Ok(tx) => tx,
+        Err(e) => {
+            log::error!("Failed to start transaction: {}", e);
+            return Ok(HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": "Failed to update drink"
+            })));
+        }
+    };
+
+    // Check the drink exists
+    match sqlx::query!("SELECT id FROM drink WHERE id = $1", drink_id)
+        .fetch_optional(&mut *tx)
+        .await
+    {
+        Ok(Some(_)) => {}
+        Ok(None) => {
+            return Ok(HttpResponse::NotFound().json(serde_json::json!({
+                "error": "Drink not found"
+            })));
+        }
+        Err(e) => {
+            log::error!("Failed to fetch drink {}: {}", drink_id, e);
+            let _ = tx.rollback().await;
+            return Ok(HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": "Failed to update drink"
+            })));
+        }
+    }
+
+    // Update the drink record
+    if let Err(e) = sqlx::query!(
+        r#"UPDATE drink SET date = $1, name = $2 WHERE id = $3"#,
+        drink_data.date,
+        drink_data.name,
+        drink_id
+    )
+    .execute(&mut *tx)
+    .await
+    {
+        log::error!("Failed to update drink {}: {}", drink_id, e);
+        let _ = tx.rollback().await;
+        return Ok(HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "Failed to update drink"
+        })));
+    }
+
+    // Replace people relationships
+    if let Err(e) = sqlx::query!("DELETE FROM drink_people WHERE drink = $1", drink_id)
+        .execute(&mut *tx)
+        .await
+    {
+        log::error!("Failed to delete drink_people for {}: {}", drink_id, e);
+        let _ = tx.rollback().await;
+        return Ok(HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "Failed to update drink"
+        })));
+    }
+
+    for person_id in &drink_data.people_ids {
+        if let Err(e) = sqlx::query!(
+            "INSERT INTO drink_people (drink, people) VALUES ($1, $2)",
+            drink_id,
+            person_id
+        )
+        .execute(&mut *tx)
+        .await
+        {
+            log::error!("Failed to insert drink_people relationship: {}", e);
+            let _ = tx.rollback().await;
+            return Ok(HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": "Failed to update drink"
+            })));
+        }
+    }
+
+    if let Err(e) = tx.commit().await {
+        log::error!("Failed to commit drink update: {}", e);
+        return Ok(HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "Failed to update drink"
+        })));
+    }
+
     Ok(HttpResponse::Ok().json(serde_json::json!({
-        "message": "Update drink - TODO: implement"
+        "message": "Drink updated successfully",
+        "id": drink_id
     })))
 }
 
-async fn delete_drink(_pool: web::Data<PgPool>, _path: web::Path<i32>) -> Result<HttpResponse> {
+async fn delete_drink(pool: web::Data<PgPool>, path: web::Path<i32>) -> Result<HttpResponse> {
+    let drink_id = path.into_inner();
+
+    let mut tx = match pool.begin().await {
+        Ok(tx) => tx,
+        Err(e) => {
+            log::error!("Failed to start transaction: {}", e);
+            return Ok(HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": "Failed to delete drink"
+            })));
+        }
+    };
+
+    // Check the drink exists
+    match sqlx::query!("SELECT id FROM drink WHERE id = $1", drink_id)
+        .fetch_optional(&mut *tx)
+        .await
+    {
+        Ok(Some(_)) => {}
+        Ok(None) => {
+            return Ok(HttpResponse::NotFound().json(serde_json::json!({
+                "error": "Drink not found"
+            })));
+        }
+        Err(e) => {
+            log::error!("Failed to check drink {}: {}", drink_id, e);
+            let _ = tx.rollback().await;
+            return Ok(HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": "Failed to delete drink"
+            })));
+        }
+    }
+
+    // Delete relationships (CASCADE would handle this, but be explicit)
+    if let Err(e) = sqlx::query!("DELETE FROM drink_people WHERE drink = $1", drink_id)
+        .execute(&mut *tx)
+        .await
+    {
+        log::error!("Failed to delete drink_people for {}: {}", drink_id, e);
+        let _ = tx.rollback().await;
+        return Ok(HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "Failed to delete drink"
+        })));
+    }
+
+    if let Err(e) = sqlx::query!("DELETE FROM drink WHERE id = $1", drink_id)
+        .execute(&mut *tx)
+        .await
+    {
+        log::error!("Failed to delete drink {}: {}", drink_id, e);
+        let _ = tx.rollback().await;
+        return Ok(HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "Failed to delete drink"
+        })));
+    }
+
+    if let Err(e) = tx.commit().await {
+        log::error!("Failed to commit drink deletion: {}", e);
+        return Ok(HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": "Failed to delete drink"
+        })));
+    }
+
     Ok(HttpResponse::Ok().json(serde_json::json!({
-        "message": "Delete drink - TODO: implement"
+        "message": "Drink deleted successfully"
     })))
 }
 

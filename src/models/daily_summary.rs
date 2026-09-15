@@ -20,13 +20,19 @@ pub struct EventItem {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+pub struct DrinkItem {
+    pub id: i32,
+    pub text: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
 pub struct DailySummary {
     pub date: NaiveDate,
     pub day_of_week: String,
     pub breakfast: Vec<MealItem>,
     pub lunch: Vec<MealItem>,
     pub dinner: Vec<MealItem>,
-    pub drinks: Vec<String>,
+    pub drinks: Vec<DrinkItem>,
     pub events: Vec<EventItem>,
 }
 

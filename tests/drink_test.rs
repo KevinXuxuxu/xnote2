@@ -8,6 +8,8 @@ mod tests {
 
     struct TestContext {
         pool: PgPool,
+        person1_id: i32, // Alice
+        person2_id: i32, // Bob
         drink1_id: i32, // Drink with people
         drink2_id: i32, // Drink with one person
         drink3_id: i32, // Drink with no people
@@ -148,6 +150,8 @@ mod tests {
 
         TestContext {
             pool,
+            person1_id,
+            person2_id,
             drink1_id,
             drink2_id,
             drink3_id,
@@ -473,7 +477,60 @@ mod tests {
 
     #[actix_web::test]
     #[serial]
-    async fn test_update_drink_placeholder() {
+    async fn test_update_drink() {
+        let ctx = setup_test_context().await;
+
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::new(ctx.pool.clone()))
+                .configure(drinks::configure),
+        )
+        .await;
+
+        // Change the name/date and replace the two people with just Bob.
+        let req = test::TestRequest::put()
+            .uri(&format!("/drinks/{}", ctx.drink1_id))
+            .set_json(&serde_json::json!({
+                "date": "2024-02-01",
+                "name": "Updated Latte",
+                "people_ids": [ctx.person2_id]
+            }))
+            .to_request();
+
+        let resp = test::call_service(&app, req).await;
+        assert!(resp.status().is_success());
+
+        let body = test::read_body(resp).await;
+        let response: serde_json::Value =
+            serde_json::from_slice(&body).expect("Failed to deserialize response");
+        assert_eq!(response["message"], "Drink updated successfully");
+
+        // Verify the update through the details endpoint.
+        let req = test::TestRequest::get()
+            .uri(&format!("/drinks/{}/details", ctx.drink1_id))
+            .to_request();
+
+        let resp = test::call_service(&app, req).await;
+        assert!(resp.status().is_success());
+
+        let body = test::read_body(resp).await;
+        let detail: DrinkDetail =
+            serde_json::from_slice(&body).expect("Failed to deserialize drink details");
+
+        assert_eq!(detail.name, "Updated Latte");
+        assert_eq!(
+            detail.date,
+            chrono::NaiveDate::from_ymd_opt(2024, 2, 1).unwrap()
+        );
+        assert_eq!(detail.people.len(), 1);
+        assert_eq!(detail.people[0].id, ctx.person2_id);
+
+        teardown_test_context(ctx).await;
+    }
+
+    #[actix_web::test]
+    #[serial]
+    async fn test_update_drink_not_found() {
         let ctx = setup_test_context().await;
 
         let app = test::init_service(
@@ -484,23 +541,23 @@ mod tests {
         .await;
 
         let req = test::TestRequest::put()
-            .uri(&format!("/drinks/{}", ctx.drink1_id))
+            .uri("/drinks/999999")
+            .set_json(&serde_json::json!({
+                "date": "2024-02-01",
+                "name": "Nope",
+                "people_ids": []
+            }))
             .to_request();
 
         let resp = test::call_service(&app, req).await;
-        assert!(resp.status().is_success());
-
-        let body = test::read_body(resp).await;
-        let response: serde_json::Value =
-            serde_json::from_slice(&body).expect("Failed to deserialize response");
-        assert_eq!(response["message"], "Update drink - TODO: implement");
+        assert_eq!(resp.status(), 404);
 
         teardown_test_context(ctx).await;
     }
 
     #[actix_web::test]
     #[serial]
-    async fn test_delete_drink_placeholder() {
+    async fn test_delete_drink() {
         let ctx = setup_test_context().await;
 
         let app = test::init_service(
@@ -511,7 +568,7 @@ mod tests {
         .await;
 
         let req = test::TestRequest::delete()
-            .uri(&format!("/drinks/{}", ctx.drink1_id))
+            .uri(&format!("/drinks/{}", ctx.drink2_id))
             .to_request();
 
         let resp = test::call_service(&app, req).await;
@@ -520,7 +577,46 @@ mod tests {
         let body = test::read_body(resp).await;
         let response: serde_json::Value =
             serde_json::from_slice(&body).expect("Failed to deserialize response");
-        assert_eq!(response["message"], "Delete drink - TODO: implement");
+        assert_eq!(response["message"], "Drink deleted successfully");
+
+        // The drink should be gone.
+        let req = test::TestRequest::get()
+            .uri(&format!("/drinks/{}", ctx.drink2_id))
+            .to_request();
+        let resp = test::call_service(&app, req).await;
+        assert_eq!(resp.status(), 404);
+
+        // Its people relationships should be gone too.
+        let count: i64 = sqlx::query_scalar::<_, i64>(
+            "SELECT COUNT(*) FROM drink_people WHERE drink = $1",
+        )
+        .bind(ctx.drink2_id)
+        .fetch_one(&ctx.pool)
+        .await
+        .expect("Failed to count drink_people rows");
+        assert_eq!(count, 0);
+
+        teardown_test_context(ctx).await;
+    }
+
+    #[actix_web::test]
+    #[serial]
+    async fn test_delete_drink_not_found() {
+        let ctx = setup_test_context().await;
+
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::new(ctx.pool.clone()))
+                .configure(drinks::configure),
+        )
+        .await;
+
+        let req = test::TestRequest::delete()
+            .uri("/drinks/999999")
+            .to_request();
+
+        let resp = test::call_service(&app, req).await;
+        assert_eq!(resp.status(), 404);
 
         teardown_test_context(ctx).await;
     }
