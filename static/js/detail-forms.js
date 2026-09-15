@@ -80,10 +80,16 @@ class DetailForms {
 
     async openDetails(id, eventType, date = null, eventInfo = null) {
         this.currentEventId = id;
+        this.currentEventIds = null;
         this.currentEventType = eventType;
 
         try {
             if (id) {
+                if (eventType === 'meal') {
+                    const mealDetails = await apiClient.getMealDetails(id);
+                    this.openMealEditor([mealDetails], [id]);
+                    return;
+                }
                 // Edit existing event
                 this.currentData = await apiClient.getEventDetails(id, eventType);
                 this.modalTitle.textContent = `Edit ${this.capitalize(eventType)}`;
@@ -99,6 +105,44 @@ class DetailForms {
             console.error('Failed to load event details:', error);
             alert('Failed to load event details');
         }
+    }
+
+    /**
+     * Open the edit form for one or more meals that share a single table cell.
+     * All meals are edited through one form; on save they are reconciled so
+     * newly selected food items are created and deselected ones are deleted.
+     *
+     * @param {Array} mealDetails - MealDetail objects, one per DB meal row
+     * @param {Array<number>} ids - meal IDs being edited
+     */
+    openMealEditor(mealDetails, ids) {
+        const meals = Array.isArray(mealDetails) ? mealDetails : [mealDetails];
+        const mealIds = (ids && ids.length) ? ids.slice() : meals.map((m) => m.id);
+
+        // The form has a single food-source-type selector, so editing is only
+        // well-defined when every grouped meal shares a source type. Cells can
+        // mix types when meals with the same meal time/people/notes/meal-type
+        // but different sources are merged; guard against silently dropping items.
+        const sourceTypes = new Set(
+            meals.map((m) => (m.food_source && m.food_source.type) || 'none')
+        );
+        if (sourceTypes.size > 1) {
+            alert('This cell mixes different food source types and cannot be edited as one entry. Please edit the individual meals from their own pages.');
+            return;
+        }
+
+        this.currentData = {
+            meals: meals,
+            isMultiMeal: mealIds.length > 1
+        };
+        this.currentEventIds = mealIds;
+        this.currentEventId = mealIds.length === 1 ? mealIds[0] : null;
+        this.currentEventType = 'meal';
+        this.modalTitle.textContent = mealIds.length > 1
+            ? `Edit ${mealIds.length} Meals`
+            : 'Edit Meal';
+        this.renderForm();
+        this.modal.style.display = 'block';
     }
 
     getDefaultData(eventType, date = null, eventInfo = null) {
@@ -134,7 +178,9 @@ class DetailForms {
     }
 
     renderForm() {
-        if (this.currentEventId) {
+        const isEditMode = this.currentEventId !== null
+            || (this.currentEventIds && this.currentEventIds.length > 0);
+        if (isEditMode) {
             this.saveAndAddBtn.textContent = 'Duplicate';
             // Duplicate-to-date buttons only make sense when editing an existing item
             if (this.duplicateTodayBtn) this.duplicateTodayBtn.style.display = '';
@@ -324,25 +370,35 @@ class DetailForms {
         }
     }
 
-    renderFoodSourceDetails(type) {
-        const container = document.getElementById('foodSourceDetails');
-        const data = this.currentData;
-        const isEditMode = this.currentEventId !== null || (this.currentEventIds && this.currentEventIds.length > 0);
+    /**
+     * Collect the ids of the food items currently present in this cell for the
+     * given source type. Multi-item cells have one MealDetail per food item, so
+     * all of them must be preselected in the form.
+     */
+    getSelectedFoodIds(type) {
+        const data = this.currentData || {};
+        const meals = (data.meals && data.meals.length > 0) ? data.meals : [data];
+        const ids = new Set();
 
-        // Always use the first meal as template (data structure is consistent)
-        const templateMeal = isEditMode && data.meals && data.meals.length > 0 ? data.meals[0] : data;
-        const foodSourceData = templateMeal.food_source;
-
-        let selectedId = null;
-        if (isEditMode && foodSourceData?.details) {
-            if (type === 'recipe' && foodSourceData.details.recipe) {
-                selectedId = foodSourceData.details.recipe.id;
-            } else if (type === 'product' && foodSourceData.details.product) {
-                selectedId = foodSourceData.details.product.id;
-            } else if (type === 'restaurant' && foodSourceData.details.restaurant) {
-                selectedId = foodSourceData.details.restaurant.id;
+        for (const meal of meals) {
+            const source = meal && meal.food_source;
+            if (!source || source.type !== type) continue;
+            const details = source.details || {};
+            if (type === 'recipe' && details.recipe) {
+                ids.add(details.recipe.id);
+            } else if (type === 'product' && details.product) {
+                ids.add(details.product.id);
+            } else if (type === 'restaurant' && details.restaurant) {
+                ids.add(details.restaurant.id);
             }
         }
+
+        return ids;
+    }
+
+    renderFoodSourceDetails(type) {
+        const container = document.getElementById('foodSourceDetails');
+        const selectedIds = this.getSelectedFoodIds(type);
 
         switch (type) {
             case 'recipe':
@@ -351,7 +407,7 @@ class DetailForms {
                         <label for="recipeSelect">Recipes</label>
                         <select id="recipeSelect" name="recipes" multiple>
                             ${this.enumData.recipes.map(recipe =>
-                    `<option value="${recipe.id}" ${selectedId === recipe.id ? 'selected' : ''}>${recipe.name}</option>`
+                    `<option value="${recipe.id}" ${selectedIds.has(recipe.id) ? 'selected' : ''}>${recipe.name}</option>`
                 ).join('')}
                         </select>
                     </div>
@@ -363,7 +419,7 @@ class DetailForms {
                         <label for="productSelect">Products</label>
                         <select id="productSelect" name="products" multiple>
                             ${this.enumData.products.map(product =>
-                    `<option value="${product.id}" ${selectedId === product.id ? 'selected' : ''}>${product.name}</option>`
+                    `<option value="${product.id}" ${selectedIds.has(product.id) ? 'selected' : ''}>${product.name}</option>`
                 ).join('')}
                         </select>
                     </div>
@@ -375,7 +431,7 @@ class DetailForms {
                         <label for="restaurantSelect">Restaurants</label>
                         <select id="restaurantSelect" name="restaurants" multiple>
                             ${this.enumData.restaurants.map(restaurant =>
-                    `<option value="${restaurant.id}" ${selectedId === restaurant.id ? 'selected' : ''}>${restaurant.name}</option>`
+                    `<option value="${restaurant.id}" ${selectedIds.has(restaurant.id) ? 'selected' : ''}>${restaurant.name}</option>`
                 ).join('')}
                         </select>
                     </div>
@@ -482,12 +538,9 @@ class DetailForms {
             const formData = this.collectFormData();
             let newEventInfo = null;
 
-            if (this.currentEventId && !saveAs) {
-                // Update existing single event
+            if ((this.currentEventId || (this.currentEventIds && this.currentEventIds.length > 0)) && !saveAs) {
+                // Update existing event (single item or a multi-item meal cell)
                 await this.updateEvent(formData);
-            } else if (this.currentEventIds && this.currentEventIds.length > 0) {
-                // Multi-meal editing is disabled
-                throw new Error('Editing multiple meals in one cell is not supported. Please create individual meals separately.');
             } else {
                 // Create new event and track info for cell selection
                 const result = await this.createEvent(formData);
@@ -791,32 +844,90 @@ class DetailForms {
 
     async updateEvent(formData) {
         switch (this.currentEventType) {
-            case 'meal':
-                // Handle single meal update only - multi-meal updating disabled
-                if (this.currentEventId) {
-                    let mealData = formData;
-                    if (Array.isArray(formData)) {
-                        if (formData.length > 0) {
-                            mealData = formData[0];
-                        } else {
-                            throw new Error('No meal data to update');
-                        }
-                    }
-                    return await apiClient.updateMeal(this.currentEventId, mealData);
+            case 'meal': {
+                const desiredMeals = Array.isArray(formData) ? formData : [formData];
+                if (desiredMeals.length === 0) {
+                    throw new Error('No meal data to update');
                 }
-                
-                // Multi-meal updating is disabled
-                if (this.currentEventIds && this.currentEventIds.length > 0) {
-                    throw new Error('Updating multiple meals in one cell is not supported. Please edit individual meals separately.');
-                }
-                
-                throw new Error('No meal ID available for update');
-                
+                return await this.reconcileMeals(desiredMeals);
+            }
             case 'event':
                 return await apiClient.updateEvent(this.currentEventId, formData);
             case 'drink':
                 return await apiClient.updateDrink(this.currentEventId, formData);
         }
+    }
+
+    /**
+     * Key identifying the food item of a meal built by transformMealData.
+     */
+    desiredMealFoodKey(meal) {
+        const source = meal && meal.food_source;
+        if (!source) return null;
+        if (source.type === 'recipe') return `recipe:${source.recipe_id}`;
+        if (source.type === 'product') return `product:${source.product_id}`;
+        if (source.type === 'restaurant') return `restaurant:${source.restaurant_id}`;
+        return null;
+    }
+
+    /**
+     * Key identifying the food item of an existing MealDetail.
+     */
+    existingMealFoodKey(meal) {
+        const source = meal && meal.food_source;
+        if (!source || !source.details) return null;
+        if (source.type === 'recipe' && source.details.recipe) return `recipe:${source.details.recipe.id}`;
+        if (source.type === 'product' && source.details.product) return `product:${source.details.product.id}`;
+        if (source.type === 'restaurant' && source.details.restaurant) return `restaurant:${source.details.restaurant.id}`;
+        return null;
+    }
+
+    /**
+     * Reconcile the cell's existing meals with the form's desired set:
+     * update meals whose food item is unchanged, create newly selected items,
+     * and delete items that were removed. This keeps IDs stable for items that
+     * stay in the cell and makes multi-item cells editable as one form.
+     */
+    async reconcileMeals(desiredMeals) {
+        const data = this.currentData || {};
+        const existing = (data.meals && data.meals.length > 0)
+            ? data.meals.filter(Boolean)
+            : (data.id ? [data] : []);
+
+        const usedIds = new Set();
+        let updated = 0;
+        let created = 0;
+        let deleted = 0;
+
+        for (const desired of desiredMeals) {
+            const key = this.desiredMealFoodKey(desired);
+            const match = existing.find(
+                (meal) => !usedIds.has(meal.id) && this.existingMealFoodKey(meal) === key
+            );
+
+            if (match) {
+                usedIds.add(match.id);
+                await apiClient.updateMeal(match.id, desired);
+                updated++;
+            } else {
+                await apiClient.createMeal(desired);
+                created++;
+            }
+        }
+
+        for (const meal of existing) {
+            if (!usedIds.has(meal.id)) {
+                await apiClient.deleteMeal(meal.id);
+                deleted++;
+            }
+        }
+
+        return {
+            message: `Updated ${updated}, added ${created}, removed ${deleted}`,
+            updated,
+            created,
+            deleted,
+        };
     }
 
     initializeChoicesSelectors() {

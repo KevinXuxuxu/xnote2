@@ -302,11 +302,7 @@ class CalendarView {
 
         if (p.kind === 'meal') {
             if (!p.mealIds || p.mealIds.length === 0) return;
-            if (p.mealIds.length > 1) {
-                alert('Editing multiple meals in one entry is not supported. Please use the table view to edit individual meals.');
-                return;
-            }
-            es.editMealById(p.mealIds[0]);
+            es.editMealByIds(p.mealIds);
         } else if (p.kind === 'event') {
             if (p.id) es.editEventById(p.id);
         } else if (p.kind === 'drink') {

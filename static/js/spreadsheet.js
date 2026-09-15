@@ -1250,36 +1250,34 @@ class EventSpreadsheet {
 
         if (rowData[mealTime] && rowData[mealTime][index]) {
             const meal = rowData[mealTime][index];
-
-            // Check if this cell has multiple meals
-            if (meal.ids && meal.ids.length > 1) {
-                // Multi-meal editing is disabled
-                alert('Editing multiple meals in one cell is not supported. Please create individual meals separately.');
-                return;
-            }
-
-            // Only handle single meal editing
-            if (meal.ids && meal.ids.length === 1) {
-                await this.editMealById(meal.ids[0]);
+            if (meal.ids && meal.ids.length > 0) {
+                // A cell can group several DB meals (e.g. a cooked meal with
+                // multiple recipes). Open them all in a single edit form.
+                await this.editMealByIds(meal.ids);
             }
         }
     }
 
     /**
-     * Fetch a single meal's details and open the edit form. Reused by both the
-     * table (cell double-click) and the calendar (event click).
+     * Fetch a single meal's details and open the edit form.
      */
     async editMealById(id) {
+        return this.editMealByIds([id]);
+    }
+
+    /**
+     * Fetch and open one or more meals that belong to the same table cell.
+     * The meals are edited together as a single form; on save they are
+     * reconciled so added items are created and removed items are deleted.
+     * Reused by both the table (cell double-click) and the calendar (event click).
+     */
+    async editMealByIds(ids) {
+        if (!ids || ids.length === 0) return;
         try {
-            const mealDetails = await apiClient.getMealDetails(id);
+            const mealDetails = await Promise.all(ids.map(id => apiClient.getMealDetails(id)));
 
             if (window.detailForms) {
-                window.detailForms.currentData = mealDetails;
-                window.detailForms.currentEventId = id;
-                window.detailForms.currentEventType = 'meal';
-                window.detailForms.modalTitle.textContent = 'Edit Meal';
-                window.detailForms.renderForm();
-                window.detailForms.modal.style.display = 'block';
+                window.detailForms.openMealEditor(mealDetails, ids);
             }
         } catch (error) {
             console.error('Failed to fetch meal details for editing:', error);
