@@ -178,8 +178,7 @@ class DetailForms {
     }
 
     renderForm() {
-        const isEditMode = this.currentEventId !== null
-            || (this.currentEventIds && this.currentEventIds.length > 0);
+        const isEditMode = window.formLogic.isEditMode(this.currentEventId, this.currentEventIds);
         if (isEditMode) {
             this.saveAndAddBtn.textContent = 'Duplicate';
             // Duplicate-to-date buttons only make sense when editing an existing item
@@ -207,7 +206,7 @@ class DetailForms {
         const data = this.currentData;
 
         // Handle both detailed meal data (from API) and default data (for new meals)
-        const isEditMode = this.currentEventId !== null || (this.currentEventIds && this.currentEventIds.length > 0);
+        const isEditMode = window.formLogic.isEditMode(this.currentEventId, this.currentEventIds);
         const isMultiMeal = data.isMultiMeal || false;
         
         // Always use the first meal as template (data structure is consistent)
@@ -518,11 +517,15 @@ class DetailForms {
     }
 
     async saveChanges(saveAs = false) {
+        // Multi-item meal cells track their ids in `currentEventIds` with
+        // `currentEventId === null`, so edit mode cannot be inferred from
+        // `currentEventId` alone (see form-logic.js).
+        const isEditMode = window.formLogic.isEditMode(this.currentEventId, this.currentEventIds);
         try {
             const formData = this.collectFormData();
             let newEventInfo = null;
 
-            if ((this.currentEventId || (this.currentEventIds && this.currentEventIds.length > 0)) && !saveAs) {
+            if (isEditMode && !saveAs) {
                 // Update existing event (single item or a multi-item meal cell)
                 await this.updateEvent(formData);
             } else {
@@ -564,11 +567,12 @@ class DetailForms {
                 }
             }
 
-            if (saveAs && this.currentEventId === null) {
-                // Keep modal open and reset to new form of same type with current data
+            if (window.formLogic.shouldReopenAfterSave(isEditMode, saveAs)) {
+                // "Save and add another": keep modal open and reset to a new form
+                // of the same type with the current data.
                 this.openDetails(null, this.currentEventType, null, this.extractEventInfo(formData));
             } else {
-                // Close modal as usual
+                // Save / Update / Duplicate: close modal as usual
                 this.closeModal();
             }
 

@@ -43,6 +43,7 @@ meal-logic.js   | 100.00 |    91.54 |  100.00 |
 | Module | Holds | Test |
 | --- | --- | --- |
 | `static/js/meal-logic.js` | Meal display formatting, daily-summary cell merging, edit reconcile (`planMealReconcile`), food-source keys, form payloads | `tests/js/meal-logic.test.js` |
+| `static/js/form-logic.js` | Edit-mode detection and post-save modal decision (shared by meal/event/drink) | `tests/js/form-logic.test.js` |
 
 ### Testable logic still inside page classes (not yet extracted)
 
