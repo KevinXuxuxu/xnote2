@@ -305,24 +305,7 @@ class EventSpreadsheet {
         if (rowData[mealTime] && rowData[mealTime][index]) {
             const mealItem = rowData[mealTime][index];
 
-            // Build display text from structured data
-            let displayText = '';
-
-            // Add people if present (using formatPeople utility for consistent ordering)
-            const formattedPeople = window.utils.formatPeople(mealItem.people);
-            if (formattedPeople) {
-                displayText += formattedPeople + ' ';
-            }
-
-            // Add food name
-            displayText += mealItem.name || '';
-
-            // Add notes if present
-            if (mealItem.notes && mealItem.notes.trim()) {
-                displayText += ' (' + mealItem.notes + ')';
-            }
-
-            td.textContent = displayText;
+            td.textContent = this.getMealDisplayText(mealItem);
 
             // Add CSS class based on meal type
             if (mealItem.type) {
@@ -426,120 +409,12 @@ class EventSpreadsheet {
     }
 
     /**
-     * Post-process daily summaries to merge meals with same criteria
-     * Merges meals with same date, time, meal_type, and source type
+     * Post-process daily summaries to merge meals with same criteria.
+     * Logic lives in `meal-logic.js` so it can be unit tested.
      */
     postProcessMealMerging(dailySummaries) {
-        return dailySummaries.map(day => {
-            const processedDay = { ...day };
-
-            // Process each meal time (breakfast, lunch, dinner)
-            ['breakfast', 'lunch', 'dinner'].forEach(mealTime => {
-                if (day[mealTime] && day[mealTime].length > 0) {
-                    processedDay[mealTime] = this.mergeMealsByType(day[mealTime]);
-                }
-            });
-
-            return processedDay;
-        });
+        return window.mealLogic.postProcessMealMerging(dailySummaries);
     }
-
-    /**
-     * Merge meals of the same type and source
-     * Groups by meal_type AND all other attributes (people, notes) and merges names with commas
-     */
-    mergeMealsByType(meals) {
-        // Group meals by ALL attributes except the food name
-        const grouped = meals.reduce((groups, meal) => {
-            // Create a key that includes everything except the food name
-            const key = `${meal.type || 'unknown'}|${meal.people || ''}|${meal.notes || ''}`;
-
-            if (!groups[key]) {
-                groups[key] = [];
-            }
-            groups[key].push(meal);
-            return groups;
-        }, {});
-
-        // Merge meals within each group
-        const merged = [];
-
-        Object.keys(grouped).forEach(groupKey => {
-            const mealsInGroup = grouped[groupKey];
-
-            if (mealsInGroup.length === 1) {
-                // Single meal, no merging needed
-                merged.push(mealsInGroup[0]);
-            } else {
-                // Multiple meals with identical attributes, merge their food names
-                const mergedMeal = this.mergeMealGroup(mealsInGroup);
-                merged.push(mergedMeal);
-            }
-        });
-
-        // Sort by display string length (longer first)
-        merged.sort((a, b) => {
-            const aDisplayLength = this.getMealDisplayLength(a);
-            const bDisplayLength = this.getMealDisplayLength(b);
-            return bDisplayLength - aDisplayLength;
-        });
-
-        return merged;
-    }
-
-    /**
-     * Calculate display string length for a meal (used for sorting)
-     */
-    getMealDisplayLength(meal) {
-        let displayText = '';
-
-        // Add people if present
-        const formattedPeople = window.utils.formatPeople(meal.people);
-        if (formattedPeople) {
-            displayText += formattedPeople + ' ';
-        }
-
-        // Add food name
-        displayText += meal.name || '';
-
-        // Add notes if present
-        if (meal.notes && meal.notes.trim()) {
-            displayText += ' (' + meal.notes + ')';
-        }
-
-        return displayText.length;
-    }
-
-    /**
-     * Merge a group of meals with identical attributes (people, notes, type)
-     */
-    mergeMealGroup(meals) {
-        // All meals in this group have identical people, notes, and type
-        // Just extract food names and combine them
-        const foodNames = meals.map(meal => meal.name).filter(name => name.length > 0);
-
-        // Combine all IDs from all meals in the group
-        const allIds = meals.reduce((ids, meal) => {
-            if (meal.ids && Array.isArray(meal.ids)) {
-                ids.push(...meal.ids);
-            }
-            return ids;
-        }, []);
-
-        // Use the first meal as template since all attributes should be identical
-        const template = meals[0];
-
-        return {
-            ids: allIds,                 // Combined IDs from all meals in group
-            name: foodNames.join(', '),  // Combine food names with commas
-            people: template.people,     // Same people for all in group
-            notes: template.notes,       // Same notes for all in group
-            type: template.type          // Same type for all in group
-        };
-    }
-
-
-
     /**
      * Apply current filters to data
      */
@@ -622,26 +497,10 @@ class EventSpreadsheet {
     }
 
     /**
-     * Get display text for a meal (same logic as mealRenderer)
+     * Get display text for a meal. Delegates to `meal-logic.js`.
      */
     getMealDisplayText(meal) {
-        let displayText = '';
-
-        // Add people if present
-        const formattedPeople = window.utils.formatPeople(meal.people);
-        if (formattedPeople) {
-            displayText += formattedPeople + ' ';
-        }
-
-        // Add food name
-        displayText += meal.name || '';
-
-        // Add notes if present
-        if (meal.notes && meal.notes.trim()) {
-            displayText += ' (' + meal.notes + ')';
-        }
-
-        return displayText;
+        return window.mealLogic.getMealDisplayText(meal);
     }
 
     /**

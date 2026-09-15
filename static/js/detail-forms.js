@@ -372,28 +372,12 @@ class DetailForms {
 
     /**
      * Collect the ids of the food items currently present in this cell for the
-     * given source type. Multi-item cells have one MealDetail per food item, so
-     * all of them must be preselected in the form.
+     * given source type. Delegates to `meal-logic.js`.
      */
     getSelectedFoodIds(type) {
-        const data = this.currentData || {};
-        const meals = (data.meals && data.meals.length > 0) ? data.meals : [data];
-        const ids = new Set();
-
-        for (const meal of meals) {
-            const source = meal && meal.food_source;
-            if (!source || source.type !== type) continue;
-            const details = source.details || {};
-            if (type === 'recipe' && details.recipe) {
-                ids.add(details.recipe.id);
-            } else if (type === 'product' && details.product) {
-                ids.add(details.product.id);
-            } else if (type === 'restaurant' && details.restaurant) {
-                ids.add(details.restaurant.id);
-            }
-        }
-
-        return ids;
+        return new Set(
+            window.mealLogic.selectedFoodIdsForType(this.currentData || {}, type)
+        );
     }
 
     renderFoodSourceDetails(type) {
@@ -720,58 +704,7 @@ class DetailForms {
     }
 
     transformMealData(data) {
-        // Base meal data shared by all meals
-        const baseMeal = {
-            date: data.date,
-            time: data.time,
-            notes: data.notes || null,
-            people_ids: this.getPeopleIds(data.people)
-        };
-
-        // Get food source information
-        const foodSourceType = data.foodSourceType;
-        const mealType = data.mealType || 'cooked';
-
-        // Get the selected food items (recipes, products, or restaurants)
-        let foodItems = [];
-        if (foodSourceType === 'recipe' && data.recipes && data.recipes.length > 0) {
-            foodItems = data.recipes;
-        } else if (foodSourceType === 'product' && data.products && data.products.length > 0) {
-            foodItems = data.products;
-        } else if (foodSourceType === 'restaurant' && data.restaurants && data.restaurants.length > 0) {
-            foodItems = data.restaurants;
-        } else {
-            throw new Error(`Please select at least one ${foodSourceType || 'food item'}`);
-        }
-
-        // Create multiple meal objects, one for each selected food item
-        const meals = foodItems.map(foodId => {
-            const meal = { ...baseMeal };
-
-            if (foodSourceType === 'recipe') {
-                meal.food_source = {
-                    type: 'recipe',
-                    recipe_id: parseInt(foodId),
-                    meal_type: mealType
-                };
-            } else if (foodSourceType === 'product') {
-                meal.food_source = {
-                    type: 'product',
-                    product_id: parseInt(foodId),
-                    meal_type: mealType
-                };
-            } else if (foodSourceType === 'restaurant') {
-                meal.food_source = {
-                    type: 'restaurant',
-                    restaurant_id: parseInt(foodId),
-                    meal_type: mealType
-                };
-            }
-
-            return meal;
-        });
-
-        return meals;
+        return window.mealLogic.buildMealPayloads(data, this.getPeopleIds(data.people));
     }
 
     transformEventData(data) {
@@ -859,34 +792,11 @@ class DetailForms {
     }
 
     /**
-     * Key identifying the food item of a meal built by transformMealData.
-     */
-    desiredMealFoodKey(meal) {
-        const source = meal && meal.food_source;
-        if (!source) return null;
-        if (source.type === 'recipe') return `recipe:${source.recipe_id}`;
-        if (source.type === 'product') return `product:${source.product_id}`;
-        if (source.type === 'restaurant') return `restaurant:${source.restaurant_id}`;
-        return null;
-    }
-
-    /**
-     * Key identifying the food item of an existing MealDetail.
-     */
-    existingMealFoodKey(meal) {
-        const source = meal && meal.food_source;
-        if (!source || !source.details) return null;
-        if (source.type === 'recipe' && source.details.recipe) return `recipe:${source.details.recipe.id}`;
-        if (source.type === 'product' && source.details.product) return `product:${source.details.product.id}`;
-        if (source.type === 'restaurant' && source.details.restaurant) return `restaurant:${source.details.restaurant.id}`;
-        return null;
-    }
-
-    /**
      * Reconcile the cell's existing meals with the form's desired set:
      * update meals whose food item is unchanged, create newly selected items,
-     * and delete items that were removed. This keeps IDs stable for items that
-     * stay in the cell and makes multi-item cells editable as one form.
+     * and delete items that were removed. The matching is done by the pure
+     * `planMealReconcile` in `meal-logic.js`; this method only performs the
+     * API calls.
      */
     async reconcileMeals(desiredMeals) {
         const data = this.currentData || {};
@@ -894,33 +804,21 @@ class DetailForms {
             ? data.meals.filter(Boolean)
             : (data.id ? [data] : []);
 
-        const usedIds = new Set();
-        let updated = 0;
-        let created = 0;
-        let deleted = 0;
+        const plan = window.mealLogic.planMealReconcile(existing, desiredMeals);
 
-        for (const desired of desiredMeals) {
-            const key = this.desiredMealFoodKey(desired);
-            const match = existing.find(
-                (meal) => !usedIds.has(meal.id) && this.existingMealFoodKey(meal) === key
-            );
-
-            if (match) {
-                usedIds.add(match.id);
-                await apiClient.updateMeal(match.id, desired);
-                updated++;
-            } else {
-                await apiClient.createMeal(desired);
-                created++;
-            }
+        for (const { id, meal } of plan.updates) {
+            await apiClient.updateMeal(id, meal);
+        }
+        for (const meal of plan.creates) {
+            await apiClient.createMeal(meal);
+        }
+        for (const id of plan.deletes) {
+            await apiClient.deleteMeal(id);
         }
 
-        for (const meal of existing) {
-            if (!usedIds.has(meal.id)) {
-                await apiClient.deleteMeal(meal.id);
-                deleted++;
-            }
-        }
+        const updated = plan.updates.length;
+        const created = plan.creates.length;
+        const deleted = plan.deletes.length;
 
         return {
             message: `Updated ${updated}, added ${created}, removed ${deleted}`,

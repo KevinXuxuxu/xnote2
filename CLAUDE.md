@@ -19,6 +19,16 @@ cargo run
 # Server runs on http://0.0.0.0:8080
 ```
 
+### Frontend Unit Tests
+```bash
+npm test                 # run all tests (node:test, no npm dependencies)
+npm run test:coverage    # run tests + line/branch/function coverage
+```
+Pure, DOM-free browser logic lives in `static/js/*-logic.js` and is tested by a
+path-mirrored `tests/js/*.test.js`. `tests/js/inventory.test.js` enforces that
+pairing, and `tests/js/README.md` has the full inventory (what logic exists,
+what is tested, and what is intentionally not).
+
 ### Environment Setup
 ```bash
 # Copy environment template and configure

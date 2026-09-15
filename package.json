@@ -1,0 +1,10 @@
+{
+  "name": "xnote-frontend-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Unit tests for the xnote browser-side logic (no runtime dependencies).",
+  "scripts": {
+    "test": "node --test 'tests/js/**/*.test.js'",
+    "test:coverage": "node --test --experimental-test-coverage 'tests/js/**/*.test.js'"
+  }
+}
