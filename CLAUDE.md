@@ -10,7 +10,8 @@ This is **xnote**, a Rust-based REST API service for tracking daily events (meal
 
 ### Build and Run
 ```bash
-# Build the project
+# Build the project (requires a reachable DATABASE_URL: SQLx query! macros
+# validate queries against the database at compile time)
 cargo build
 
 # Run the server (requires DATABASE_URL in .env)
@@ -18,6 +19,16 @@ cargo run
 
 # Server runs on http://0.0.0.0:8080
 ```
+
+### Backend Integration Tests
+```bash
+# Needs a reachable DATABASE_URL; tests run against a scratch DB, not your dev DB
+cargo test
+```
+Integration tests live in `tests/*.rs` (one file per resource). Each test
+rebuilds the schema from `init.sql` in a scratch database named `xnote_test`
+(derived by replacing the last path segment of `DATABASE_URL`) and serializes
+DB access with `serial_test`.
 
 ### Frontend Unit Tests
 ```bash
@@ -76,12 +87,16 @@ The service implements **dual response patterns**:
 ```
 src/
 ├── main.rs              # Actix server setup and routing
+├── lib.rs               # crate root; exposes handlers/models for integration tests
 ├── models/              # Data structures
 │   ├── {entity}.rs      # Simple CRUD models
 │   └── detail.rs        # Rich aggregated response models
 ├── handlers/            # HTTP endpoint implementations
 │   └── {entity}.rs      # REST endpoints per entity
 └── config/              # Database configuration
+tests/                   # Rust integration tests (scratch xnote_test database)
+tests/js/                # Frontend unit tests (node --test, see tests/js/README.md)
+static/                  # Frontend (vanilla JS, no build step)
 ```
 
 ### Key Technical Patterns
@@ -120,16 +135,21 @@ pub activity_type: String,
 
 ### API Endpoint Summary
 
-#### Basic CRUD
-- Meals, Events, People, Restaurants, Activities, Products, Recipes, Drinks
+All endpoints are under `/api/v1` unless noted.
 
-#### Enum-like Resources (GET/POST/DELETE only)
-- Locations, Drink-options
+#### Basic CRUD
+- Full CRUD (`GET/POST /{resource}` + `GET/PUT/DELETE /{resource}/{id}`): `/meals`, `/events`, `/drinks`, `/people`, `/restaurants`, `/recipes`, `/products`, `/activities`
+- Meals additionally: `POST /api/v1/meals/batch/delete` (body: `{ meal_ids: [...] }`)
+
+#### Enum-like Resources (GET/POST/DELETE only, keyed by name)
+- `/locations`, `/drink-options`, `/food-types`, `/activity-types`
+- `meal_time` and `meal_type` are enum tables too, but fixed and not exposed via the API
 
 #### Rich Aggregated Endpoints
 - `GET /api/v1/meals/{id}/details` - Meal with food source + people
 - `GET /api/v1/events/{id}/details` - Event with activity details + people
 - `GET /api/v1/drinks/{id}/details` - Drink with people
+- `GET /api/v1/daily-summary?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD` - one row per day (meals per meal time, drinks, formatted events); powers the daily table and calendar views (defaults to the past 30 days)
 
 #### Health Check
 - `GET /health` - Service health status

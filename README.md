@@ -1,0 +1,136 @@
+# xnote
+
+XNote is a personal daily-events tracker: a small web app for logging what you ate
+(with whom), what you did (where, with whom), and what you drank.
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Backend | Rust, Actix Web 4, SQLx 0.7 (compile-time checked queries) |
+| Database | PostgreSQL (schema + seed data in `init.sql`) |
+| Frontend | Dependency-free vanilla JS, no build step |
+| UI libraries | Handsontable 16.0.0 (spreadsheet), FullCalendar 6.1.21 (calendar view), Choices.js 11.2.3 (selects) — pinned, loaded from CDN |
+| Tests | `cargo test` (backend integration), `node --test` (frontend unit tests, no npm dependencies) |
+
+## Quickstart
+
+1. **Database** — create a PostgreSQL database and apply the schema (tables +
+   seed values for the enum-like tables):
+
+   ```bash
+   psql -d your_database -f init.sql
+   ```
+
+2. **Environment** — copy the template and point it at your database:
+
+   ```bash
+   cp .env.example .env
+   # set DATABASE_URL (and optionally RUST_LOG)
+   ```
+
+3. **Run**:
+
+   ```bash
+   cargo run
+   ```
+
+   The server listens on `http://0.0.0.0:8080`. The web UI is served at `/`,
+   the API under `/api/v1`, and a health check at `/health`.
+
+> **Note**: SQLx's `query!` macro validates queries against the database at
+> **compile time**, so `cargo build` also needs a reachable `DATABASE_URL`.
+
+## Development commands
+
+| Command | Purpose |
+| --- | --- |
+| `cargo build` / `cargo run` | Build / run the server (needs `DATABASE_URL`) |
+| `cargo test` | Backend integration tests (uses a scratch `xnote_test` database) |
+| `npm test` | Frontend unit tests (Node's built-in test runner) |
+| `npm run test:coverage` | Frontend tests with line/branch/function coverage |
+
+`cargo test` derives a scratch database named `xnote_test` from `DATABASE_URL`
+(the last path segment is replaced), drops and recreates the schema from
+`init.sql` per test, and serializes DB access via `serial_test`, so it never
+touches your dev database.
+
+## API
+
+All endpoints are under `/api/v1` unless noted. Dates are `YYYY-MM-DD`.
+
+### Resources
+
+| Resource | Endpoints |
+| --- | --- |
+| Meals | `GET/POST /meals`, `GET/PUT/DELETE /meals/{id}`, `GET /meals/{id}/details`, `POST /meals/batch/delete` |
+| Events | `GET/POST /events`, `GET/PUT/DELETE /events/{id}`, `GET /events/{id}/details` |
+| Drinks | `GET/POST /drinks`, `GET/PUT/DELETE /drinks/{id}`, `GET /drinks/{id}/details` |
+| People | `GET/POST /people`, `GET/PUT/DELETE /people/{id}` |
+| Restaurants | `GET/POST /restaurants`, `GET/PUT/DELETE /restaurants/{id}` |
+| Recipes | `GET/POST /recipes`, `GET/PUT/DELETE /recipes/{id}` |
+| Products | `GET/POST /products`, `GET/PUT/DELETE /products/{id}` |
+| Activities | `GET/POST /activities`, `GET/PUT/DELETE /activities/{id}` |
+
+### Aggregated view
+
+- `GET /daily-summary?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD` — one row per
+  day with breakfast/lunch/dinner meals, drinks, and formatted events
+  (defaults to the past 30 days). Powers the daily table and calendar views.
+
+### Enum-like resources (GET/POST/DELETE only, keyed by name)
+
+- `/locations`, `/drink-options`, `/food-types`, `/activity-types`
+
+`meal_time` (breakfast/lunch/dinner) and `meal_type` (cooked/dine-in/takeout/
+manufactured/leftover) are enum tables as well, but they are fixed and not
+exposed via the API.
+
+### Health check
+
+- `GET /health` — service health status.
+
+## Domain model
+
+- **Meal** — date + time (breakfast/lunch/dinner) + notes + exactly one food
+  source (recipe, product, or restaurant) + optional people. The meal type
+  (cooked/dine-in/takeout/manufactured/leftover) is stored with the food source
+  in the junction table.
+- **Event** — date + activity (name + type) + optional measure/location/notes +
+  optional people.
+- **Drink** — date + a reference to a named drink option + optional people.
+- Junction tables (`meal_people`, `event_people`, `drink_people`) link events to
+  people and cascade-delete with their parents.
+
+## Frontend
+
+Static files in `static/`, served by the Rust server:
+
+- `index.html` — the daily view: a Handsontable spreadsheet (one row per day)
+  and a FullCalendar month view, with date-range / search / activity-type
+  filters. Adding and editing happen through modals, the context menu, and
+  double-clicking cells.
+- Manage pages — `recipe.html`, `product.html`, `activity.html`,
+  `drink-option.html`, `restaurant.html`, `people.html`: searchable
+  spreadsheet tables with CRUD forms.
+
+Pure, DOM-free logic lives in `static/js/*-logic.js` modules so it can be unit
+tested in Node; the page classes are thin wrappers around them.
+
+## Tests
+
+- **Backend** (`tests/*.rs`) — one integration-test file per resource. Each test
+  rebuilds the schema in the scratch `xnote_test` database and drives the Actix
+  app with `actix_web::test`.
+- **Frontend** (`tests/js/*.test.js`) — `node --test` unit tests for the
+  `*-logic.js` modules; no npm dependencies. `tests/js/inventory.test.js`
+  enforces the module↔test pairing and `tests/js/README.md` is the inventory of
+  what is (and is intentionally not) covered.
+
+## Deployment
+
+- `dev.sh` — starts a local `rust_dev` container with the repo mounted for
+  development.
+- `release.sh` — builds the release binary in that container, then builds and
+  pushes an image to `cr.local.fzxu.me:5000/xnote`. The `Dockerfile` is
+  ubuntu:22.04 + the compiled binary + `static/`.

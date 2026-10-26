@@ -22,7 +22,7 @@ const LOGIC_DIR = path.join(ROOT, 'static/js');
 const TEST_DIR = __dirname;
 
 // Tests that are not tied to a single logic module.
-const META_TESTS = new Set(['inventory.test.js']);
+const META_TESTS = new Set(['inventory.test.js', 'docs.test.js']);
 
 function moduleBase(fileName) {
     return path.basename(fileName, '.js');
