@@ -218,10 +218,14 @@ class CalendarView {
             typeMatch: !activityType || (ev.type || '').toLowerCase() === activityType,
         }));
 
+        const note = day.note;
+        const noteMatch = this.textMatches(note, term);
+
         const anyItemMatch = !term
             || meals.some((m) => m.match)
             || drinks.some((d) => d.match)
-            || activities.some((a) => a.match);
+            || activities.some((a) => a.match)
+            || (note ? noteMatch : false);
         // Only filter to matched items if the search actually hit an item on this day.
         const filterItems = term !== '' && anyItemMatch;
 
@@ -251,6 +255,10 @@ class CalendarView {
                         drinkIds: shownDrinks.map((d) => d.d.id),
                     },
                 });
+            }
+
+            if (note && (!filterItems || noteMatch)) {
+                out.push(this.noteEvent(date, note));
             }
         }
 
@@ -299,6 +307,18 @@ class CalendarView {
         };
     }
 
+    noteEvent(date, note) {
+        return {
+            title: note,
+            start: date,
+            allDay: true,
+            backgroundColor: CalendarView.NOTE_COLOR,
+            borderColor: CalendarView.NOTE_COLOR,
+            textColor: CalendarView.TEXT_COLOR,
+            extendedProps: { kind: 'note', date },
+        };
+    }
+
     onEventClick(info) {
         const p = info.event.extendedProps || {};
         const es = window.eventSpreadsheet;
@@ -311,6 +331,8 @@ class CalendarView {
             if (p.id) es.editEventById(p.id);
         } else if (p.kind === 'drink') {
             if (p.drinkIds && p.drinkIds.length) es.editDrinkByIds(p.drinkIds);
+        } else if (p.kind === 'note') {
+            if (p.date) es.openNoteEditorForDate(p.date);
         }
     }
 
@@ -325,6 +347,7 @@ class CalendarView {
 // Palettes mirror the table (see .meal-type-* / .activity-type-* in main.css).
 CalendarView.TEXT_COLOR = '#333333';
 CalendarView.DRINK_COLOR = '#fff3e0';
+CalendarView.NOTE_COLOR = '#eceff1';
 // Fallback colors keyed by meal time.
 CalendarView.MEAL_TIME_COLORS = {
     breakfast: '#fff8e1',

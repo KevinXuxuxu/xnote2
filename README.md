@@ -71,16 +71,21 @@ All endpoints are under `/api/v1` unless noted. Dates are `YYYY-MM-DD`.
 | Recipes | `GET/POST /recipes`, `GET/PUT/DELETE /recipes/{id}` |
 | Products | `GET/POST /products`, `GET/PUT/DELETE /products/{id}` |
 | Activities | `GET/POST /activities`, `GET/PUT/DELETE /activities/{id}` |
+| Day notes | `GET/PUT/DELETE /day-notes/{date}` — one free-text note per day (PUT upserts, notes are trimmed, empty notes are rejected) |
 
 ### Aggregated view
 
 - `GET /daily-summary?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD` — one row per
-  day with breakfast/lunch/dinner meals, drinks, and formatted events
-  (defaults to the past 30 days). Powers the daily table and calendar views.
+  day with breakfast/lunch/dinner meals, drinks, formatted events, and the
+  day's note (or null) (defaults to the past 30 days). Powers the daily table
+  and calendar views.
 
 ### Enum-like resources (GET/POST/DELETE only, keyed by name)
 
 - `/locations`, `/drink-options`, `/food-types`, `/activity-types`
+
+  (`locations` and `food-types` currently only implement GET; their
+  POST/DELETE routes exist but are TODO stubs.)
 
 `meal_time` (breakfast/lunch/dinner) and `meal_type` (cooked/dine-in/takeout/
 manufactured/leftover) are enum tables as well, but they are fixed and not
@@ -99,6 +104,8 @@ exposed via the API.
 - **Event** — date + activity (name + type) + optional measure/location/notes +
   optional people.
 - **Drink** — date + a reference to a named drink option + optional people.
+- **Day note** — a single free-text note per day (`day_note` table), for
+  information that doesn't fit any of the other schemas.
 - Junction tables (`meal_people`, `event_people`, `drink_people`) link events to
   people and cascade-delete with their parents.
 
@@ -109,12 +116,14 @@ Static files in `static/`, served by the Rust server:
 - `index.html` — the daily view: a Handsontable spreadsheet (one row per day)
   and a FullCalendar month view, with date-range / search / activity-type
   filters. Adding and editing happen through modals, the context menu, and
-  double-clicking cells.
+  double-clicking cells. The Notes column (double-click to open the note
+  editor) holds the per-day free-text note.
 - Manage pages — `recipe.html`, `product.html`, `activity.html`,
   `drink-option.html`, `restaurant.html`, `people.html`: searchable
   spreadsheet tables with CRUD forms.
 
-Pure, DOM-free logic lives in `static/js/*-logic.js` modules so it can be unit
+Pure, DOM-free logic lives in `static/js/*-logic.js` modules (meal display and
+merging, day-note save/delete planning, form reconciliation) so it can be unit
 tested in Node; the page classes are thin wrappers around them.
 
 ## Tests

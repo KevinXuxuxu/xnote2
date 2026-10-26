@@ -160,7 +160,8 @@ async fn build_daily_summaries(
             COALESCE(lunch.meals, ARRAY[]::json[]) as "lunch!",
             COALESCE(dinner.meals, ARRAY[]::json[]) as "dinner!",
             COALESCE(drinks.drink_list, ARRAY[]::json[]) as "drinks!",
-            COALESCE(events.event_list, ARRAY[]::json[]) as "events!"
+            COALESCE(events.event_list, ARRAY[]::json[]) as "events!",
+            dn.note as "note?"
         FROM date_range dr
         LEFT JOIN (
             SELECT 
@@ -218,6 +219,7 @@ async fn build_daily_summaries(
             FROM event_formatted
             GROUP BY date
         ) events ON dr.date = events.date
+        LEFT JOIN day_note dn ON dr.date = dn.date
         ORDER BY dr.date
         "#,
         start_date,
@@ -258,6 +260,7 @@ async fn build_daily_summaries(
                 dinner: parse_meals(row.dinner),
                 drinks: parse_drinks(row.drinks),
                 events: parse_events(row.events),
+                note: row.note,
             }
         })
         .collect();

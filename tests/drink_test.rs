@@ -92,6 +92,16 @@ mod tests {
         .await
         .expect("Failed to insert person 2");
 
+        // drink.name is an FK into drink_option, so the rename target used by
+        // test_update_drink must exist as an option.
+        sqlx::query!(
+            "INSERT INTO drink_option (name) VALUES ($1)",
+            "Updated Latte"
+        )
+        .execute(&pool)
+        .await
+        .expect("Failed to insert Updated Latte drink option");
+
         // Insert drinks
         let drink1_id: i32 = sqlx::query_scalar!(
             "INSERT INTO drink (name, date) VALUES ($1, $2) RETURNING id",

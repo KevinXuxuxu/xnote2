@@ -34,6 +34,7 @@ class EventSpreadsheet {
             colHeaders: [
                 'Date',
                 'Day',
+                'Notes',
                 'Breakfast 1',
                 'Breakfast 2',
                 'Lunch 1',
@@ -67,6 +68,13 @@ class EventSpreadsheet {
                     readOnly: true,
                     width: 45,
                     renderer: this.dayRenderer.bind(this)
+                },
+                {
+                    data: 'note',
+                    type: 'text',
+                    readOnly: true,
+                    width: 180,
+                    renderer: this.noteRenderer.bind(this)
                 },
                 {
                     data: 'breakfast.0',
@@ -153,11 +161,11 @@ class EventSpreadsheet {
                             const row = selection[0][0];
                             const col = selection[0][1];
 
-                            // Hide if not an event cell (columns 9-18)
-                            if (col < 9 || col > 18) return true;
+                            // Hide if not an event cell (columns 10-19)
+                            if (col < 10 || col > 19) return true;
 
                             const rowData = this.filteredData[row];
-                            const eventIndex = col - 9;
+                            const eventIndex = col - 10;
 
                             // Hide if no event in this cell
                             return !(rowData && rowData.events && rowData.events[eventIndex] && rowData.events[eventIndex].id);
@@ -178,22 +186,22 @@ class EventSpreadsheet {
                             const row = selection[0][0];
                             const col = selection[0][1];
 
-                            // Hide if not a meal cell (columns 2-7: breakfast.0, breakfast.1, lunch.0, lunch.1, dinner.0, dinner.1)
-                            if (col < 2 || col > 7) return true;
+                            // Hide if not a meal cell (columns 3-8: breakfast.0, breakfast.1, lunch.0, lunch.1, dinner.0, dinner.1)
+                            if (col < 3 || col > 8) return true;
 
                             const rowData = this.filteredData[row];
 
                             // Determine meal time and index
                             let mealTime, mealIndex;
-                            if (col === 2 || col === 3) {
+                            if (col === 3 || col === 4) {
                                 mealTime = 'breakfast';
-                                mealIndex = col - 2;
-                            } else if (col === 4 || col === 5) {
+                                mealIndex = col - 3;
+                            } else if (col === 5 || col === 6) {
                                 mealTime = 'lunch';
-                                mealIndex = col - 4;
+                                mealIndex = col - 5;
                             } else {
                                 mealTime = 'dinner';
-                                mealIndex = col - 6;
+                                mealIndex = col - 7;
                             }
 
                             // Hide if no meal in this cell
@@ -281,6 +289,24 @@ class EventSpreadsheet {
             } else if (dayOfWeek === 5) { // Saturday
                 td.className += ' day-saturday';
             }
+        }
+    }
+
+    /**
+     * Custom renderer for the day-note cell: truncated text with the full note
+     * as a tooltip, and a subtle highlight when a note exists.
+     */
+    noteRenderer(instance, td, row, col, prop, value, cellProperties) {
+        Handsontable.renderers.TextRenderer.apply(this, arguments);
+
+        td.className = td.className || '';
+        td.className = td.className.replace(/\bday-note\b/, '');
+
+        const preview = window.dayNoteLogic.notePreview(value);
+        td.textContent = preview;
+        td.title = typeof value === 'string' ? value : '';
+        if (preview) {
+            td.className += ' day-note';
         }
     }
 
@@ -463,6 +489,9 @@ class EventSpreadsheet {
         if (row.date && row.date.toLowerCase().includes(searchTerm)) return true;
         if (row.day_of_week && row.day_of_week.toLowerCase().includes(searchTerm)) return true;
 
+        // Check day note
+        if (row.note && row.note.toLowerCase().includes(searchTerm)) return true;
+
         // Check meals (breakfast, lunch, dinner)
         for (const mealTime of ['breakfast', 'lunch', 'dinner']) {
             if (row[mealTime] && Array.isArray(row[mealTime])) {
@@ -552,7 +581,7 @@ class EventSpreadsheet {
      */
     async deleteEvent(row, col) {
         const rowData = this.filteredData[row];
-        const eventIndex = col - 9; // Convert column to event index
+        const eventIndex = col - 10; // Convert column to event index
 
         if (!rowData || !rowData.events || !rowData.events[eventIndex]) {
             this.showError('No event found in this cell');
@@ -602,15 +631,15 @@ class EventSpreadsheet {
 
         // Determine meal time and index
         let mealTime, mealIndex;
-        if (col === 2 || col === 3) {
+        if (col === 3 || col === 4) {
             mealTime = 'breakfast';
-            mealIndex = col - 2;
-        } else if (col === 4 || col === 5) {
+            mealIndex = col - 3;
+        } else if (col === 5 || col === 6) {
             mealTime = 'lunch';
-            mealIndex = col - 4;
-        } else if (col === 6 || col === 7) {
+            mealIndex = col - 5;
+        } else if (col === 7 || col === 8) {
             mealTime = 'dinner';
-            mealIndex = col - 6;
+            mealIndex = col - 7;
         } else {
             this.showError('Invalid meal cell');
             return;
@@ -681,6 +710,135 @@ class EventSpreadsheet {
     }
 
     /**
+     * Open the note editor for a day. `current` is the note stored for that
+     * day ('' when none); when unknown (e.g. opened from the calendar for a
+     * day outside the table's data range) it is fetched from the API.
+     */
+    async openNoteEditorForDate(date, current) {
+        if (!date) return;
+
+        let note = current;
+        if (note === undefined || note === null) {
+            try {
+                note = (await apiClient.getDayNote(date)).note || '';
+            } catch (error) {
+                if (String(error.message).includes('404')) {
+                    note = '';
+                } else {
+                    console.error('Failed to load day note:', error);
+                    this.showError('Failed to load day note');
+                    return;
+                }
+            }
+        }
+
+        const modal = document.getElementById('noteModal');
+        if (!modal) {
+            this.showError('Note editor is not available');
+            return;
+        }
+
+        this._noteEditDate = date;
+        this._noteEditCurrent = note;
+
+        const label = document.getElementById('noteModalDate');
+        if (label) {
+            const day = (this.filteredData || []).find((row) => row.date === date);
+            label.textContent = day && day.day_of_week ? `${date} (${day.day_of_week})` : date;
+        }
+
+        const textarea = document.getElementById('noteTextarea');
+        if (textarea) {
+            textarea.value = note;
+            textarea.focus();
+        }
+
+        modal.style.display = 'block';
+    }
+
+    /**
+     * Close the day-note editor modal.
+     */
+    closeNoteEditor() {
+        const modal = document.getElementById('noteModal');
+        if (modal) {
+            modal.style.display = 'none';
+        }
+        this._noteEditDate = null;
+        this._noteEditCurrent = '';
+    }
+
+    /**
+     * Save the note from the editor. The action (no-op / save / delete) is
+     * decided by `dayNoteLogic.planNoteChange`; deleting asks for confirmation.
+     */
+    async saveNote() {
+        const date = this._noteEditDate;
+        if (!date) return;
+
+        const textarea = document.getElementById('noteTextarea');
+        const next = textarea ? textarea.value : '';
+        const plan = window.dayNoteLogic.planNoteChange(this._noteEditCurrent, next);
+
+        if (plan.action === 'noop') {
+            this.closeNoteEditor();
+            return;
+        }
+
+        if (plan.action === 'delete') {
+            const confirmed = confirm('Clear the note for this day?');
+            if (!confirmed) return;
+        }
+
+        try {
+            this.showLoading(true);
+            if (plan.action === 'save') {
+                await apiClient.saveDayNote(date, plan.note);
+                window.utils.showToast('Day note saved', 'success');
+            } else {
+                await apiClient.deleteDayNote(date);
+                window.utils.showToast('Day note cleared', 'success');
+            }
+            this.closeNoteEditor();
+            await this.loadData();
+            this.showLoading(false);
+        } catch (error) {
+            console.error('Failed to save day note:', error);
+            this.showError(`Failed to save day note: ${error.message}`);
+            this.showLoading(false);
+        }
+    }
+
+    /**
+     * Clear button: confirm, then delete the stored note for the day.
+     */
+    async clearNote() {
+        const date = this._noteEditDate;
+        if (!date) return;
+
+        if (window.dayNoteLogic.normalizeNote(this._noteEditCurrent) === '') {
+            this.closeNoteEditor();
+            return;
+        }
+
+        const confirmed = confirm('Clear the note for this day?');
+        if (!confirmed) return;
+
+        try {
+            this.showLoading(true);
+            await apiClient.deleteDayNote(date);
+            this.closeNoteEditor();
+            await this.loadData();
+            window.utils.showToast('Day note cleared', 'success');
+            this.showLoading(false);
+        } catch (error) {
+            console.error('Failed to clear day note:', error);
+            this.showError(`Failed to clear day note: ${error.message}`);
+            this.showLoading(false);
+        }
+    }
+
+    /**
      * Refresh spreadsheet data
      */
     async refresh() {
@@ -724,11 +882,11 @@ class EventSpreadsheet {
         if (targetRow === -1) return;
 
         // Determine the column based on meal time
-        // Columns: breakfast.0 (2), breakfast.1 (3), lunch.0 (4), lunch.1 (5), dinner.0 (6), dinner.1 (7)
+        // Columns: breakfast.0 (3), breakfast.1 (4), lunch.0 (5), lunch.1 (6), dinner.0 (7), dinner.1 (8)
         const mealTimeToColumns = {
-            'breakfast': [2, 3], // breakfast.0, breakfast.1
-            'lunch': [4, 5],     // lunch.0, lunch.1
-            'dinner': [6, 7]     // dinner.0, dinner.1
+            'breakfast': [3, 4], // breakfast.0, breakfast.1
+            'lunch': [5, 6],     // lunch.0, lunch.1
+            'dinner': [7, 8]     // dinner.0, dinner.1
         };
 
         const possibleColumns = mealTimeToColumns[mealTime];
@@ -790,8 +948,8 @@ class EventSpreadsheet {
         const targetRow = this.filteredData.findIndex(row => row.date === date);
         if (targetRow === -1) return;
 
-        // Event columns start at column 9 and go to column 18 (Event 1 to Event 10)
-        const eventColumns = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+        // Event columns start at column 10 and go to column 19 (Event 1 to Event 10)
+        const eventColumns = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
 
         const rowData = this.filteredData[targetRow];
         if (!rowData || !rowData.events) return;
@@ -800,7 +958,7 @@ class EventSpreadsheet {
         let targetColumn = null;
         for (let i = eventColumns.length - 1; i >= 0; i--) {
             const col = eventColumns[i];
-            const eventIndex = col - 9; // Convert to event array index
+            const eventIndex = col - 10; // Convert to event array index
 
             if (rowData.events[eventIndex] &&
                 rowData.events[eventIndex].text &&
@@ -848,8 +1006,8 @@ class EventSpreadsheet {
         const targetRow = this.filteredData.findIndex(row => row.date === date);
         if (targetRow === -1) return;
 
-        // Drinks column is at index 8
-        const targetColumn = 8;
+        // Drinks column is at index 9
+        const targetColumn = 9;
 
         // Use setTimeout to ensure the table is fully rendered before selecting
         setTimeout(() => {
@@ -925,8 +1083,8 @@ class EventSpreadsheet {
         if (!this.hotInstance) return;
 
         // Columns to hide: Breakfast 1, Breakfast 2, Lunch 1, Lunch 2, Dinner 1, Dinner 2, Drinks
-        // Column indices: 2, 3, 4, 5, 6, 7, 8
-        const mealAndDrinkColumns = [2, 3, 4, 5, 6, 7, 8];
+        // Column indices: 3, 4, 5, 6, 7, 8, 9
+        const mealAndDrinkColumns = [3, 4, 5, 6, 7, 8, 9];
 
         // Access the hiddenColumns plugin instance
         const hiddenColumnsPlugin = this.hotInstance.getPlugin('hiddenColumns');
@@ -952,8 +1110,8 @@ class EventSpreadsheet {
         if (!this.hotInstance) return;
 
         // Columns to hide: Breakfast 1, Breakfast 2, Lunch 1, Lunch 2, Dinner 1, Dinner 2, Drinks
-        // Column indices: 2, 3, 4, 5, 6, 7, 8
-        const mealAndDrinkColumns = [2, 3, 4, 5, 6, 7, 8];
+        // Column indices: 3, 4, 5, 6, 7, 8, 9
+        const mealAndDrinkColumns = [3, 4, 5, 6, 7, 8, 9];
 
         // Access the hiddenColumns plugin instance
         const hiddenColumnsPlugin = this.hotInstance.getPlugin('hiddenColumns');
@@ -1000,6 +1158,12 @@ class EventSpreadsheet {
     handleCellDoubleClick(row, col) {
         const rowData = this.filteredData[row];
         if (!rowData) return;
+
+        // The day-note cell opens the note editor whether empty or filled.
+        if (col === 2) {
+            this.openNoteEditorForDate(rowData.date, rowData.note || '');
+            return;
+        }
 
         // Check if cell is empty
         if (this.isCellEmpty(row, col)) {
@@ -1228,15 +1392,15 @@ class EventSpreadsheet {
      * Map column index to event type
      */
     getColumnEventType(col) {
-        if (col >= 2 && col <= 3) {
+        if (col >= 3 && col <= 4) {
             return { type: 'meal', time: 'breakfast' };
-        } else if (col >= 4 && col <= 5) {
+        } else if (col >= 5 && col <= 6) {
             return { type: 'meal', time: 'lunch' };
-        } else if (col >= 6 && col <= 7) {
+        } else if (col >= 7 && col <= 8) {
             return { type: 'meal', time: 'dinner' };
-        } else if (col === 8) {
+        } else if (col === 9) {
             return { type: 'drink' };
-        } else if (col >= 9 && col <= 18) {
+        } else if (col >= 10 && col <= 19) {
             return { type: 'event' };
         }
         return null;

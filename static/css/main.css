@@ -434,6 +434,12 @@ body {
     /* Green for today */
 }
 
+/* Day note cell */
+.ht_master .htCore tbody tr td.day-note {
+    background-color: #fffde7 !important;
+    /* Light yellow when a note exists */
+}
+
 .ht_master .htCore tbody tr td.date-saturday,
 .ht_master .htCore tbody tr td.day-saturday {
     background-color: #fff3e0 !important;
@@ -447,33 +453,38 @@ body {
 }
 
 /* Column category borders - thicker borders between sections (daily view only) */
-/* Border after Day column (before breakfast) */
+/* Border after Day column (before notes) */
 .daily-view .ht_master .htCore tbody tr td:nth-child(2) {
     border-right: 1px solid #000 !important;
 }
 
+/* Border after Notes column (before breakfast) */
+.daily-view .ht_master .htCore tbody tr td:nth-child(3) {
+    border-right: 1px solid #000 !important;
+}
+
 /* Border after Breakfast 2 column (before lunch) */
-.daily-view .ht_master .htCore tbody tr td:nth-child(4) {
+.daily-view .ht_master .htCore tbody tr td:nth-child(5) {
     border-right: 1px solid #000 !important;
 }
 
 /* Border after Lunch 2 column (before dinner) */
-.daily-view .ht_master .htCore tbody tr td:nth-child(6) {
+.daily-view .ht_master .htCore tbody tr td:nth-child(7) {
     border-right: 1px solid #000 !important;
 }
 
 /* Border after Dinner 2 column (before drinks) */
-.daily-view .ht_master .htCore tbody tr td:nth-child(8) {
-    border-right: 1px solid #000 !important;
-}
-
-/* Border after Drinks column (before events) */
 .daily-view .ht_master .htCore tbody tr td:nth-child(9) {
     border-right: 1px solid #000 !important;
 }
 
+/* Border after Drinks column (before events) */
+.daily-view .ht_master .htCore tbody tr td:nth-child(10) {
+    border-right: 1px solid #000 !important;
+}
+
 /* Header-specific styles - comprehensive selectors for Handsontable headers (daily view only) */
-/* Border after Day column (before breakfast) */
+/* Border after Day column (before notes) */
 .daily-view .ht_master .htCore thead tr th:nth-child(2),
 .daily-view .ht_master .htCore .htCore thead tr th:nth-child(2),
 .daily-view .ht_master .wtHider .wtHolder .wtTable thead tr th:nth-child(2),
@@ -485,43 +496,43 @@ body {
     text-align: center !important;
 }
 
+/* Border after Notes column (before breakfast) */
+.daily-view .ht_master .htCore thead tr th:nth-child(3),
+.daily-view .ht_master .htCore .htCore thead tr th:nth-child(3),
+.daily-view .ht_master .wtHider .wtHolder .wtTable thead tr th:nth-child(3),
+.daily-view .handsontable .htCore thead tr th:nth-child(3),
+.daily-view .handsontable thead tr th:nth-child(3),
+.daily-view .ht_master thead tr th:nth-child(3),
+.daily-view table.htCore thead tr th:nth-child(3) {
+    border-right: 1px solid #000 !important;
+    text-align: center !important;
+}
+
 /* Border after Breakfast 2 column (before lunch) */
-.daily-view .ht_master .htCore thead tr th:nth-child(4),
-.daily-view .ht_master .htCore .htCore thead tr th:nth-child(4),
-.daily-view .ht_master .wtHider .wtHolder .wtTable thead tr th:nth-child(4),
-.daily-view .handsontable .htCore thead tr th:nth-child(4),
-.daily-view .handsontable thead tr th:nth-child(4),
-.daily-view .ht_master thead tr th:nth-child(4),
-.daily-view table.htCore thead tr th:nth-child(4) {
+.daily-view .ht_master .htCore thead tr th:nth-child(5),
+.daily-view .ht_master .htCore .htCore thead tr th:nth-child(5),
+.daily-view .ht_master .wtHider .wtHolder .wtTable thead tr th:nth-child(5),
+.daily-view .handsontable .htCore thead tr th:nth-child(5),
+.daily-view .handsontable thead tr th:nth-child(5),
+.daily-view .ht_master thead tr th:nth-child(5),
+.daily-view table.htCore thead tr th:nth-child(5) {
     border-right: 1px solid #000 !important;
     text-align: center !important;
 }
 
 /* Border after Lunch 2 column (before dinner) */
-.daily-view .ht_master .htCore thead tr th:nth-child(6),
-.daily-view .ht_master .htCore .htCore thead tr th:nth-child(6),
-.daily-view .ht_master .wtHider .wtHolder .wtTable thead tr th:nth-child(6),
-.daily-view .handsontable .htCore thead tr th:nth-child(6),
-.daily-view .handsontable thead tr th:nth-child(6),
-.daily-view .ht_master thead tr th:nth-child(6),
-.daily-view table.htCore thead tr th:nth-child(6) {
+.daily-view .ht_master .htCore thead tr th:nth-child(7),
+.daily-view .ht_master .htCore .htCore thead tr th:nth-child(7),
+.daily-view .ht_master .wtHider .wtHolder .wtTable thead tr th:nth-child(7),
+.daily-view .handsontable .htCore thead tr th:nth-child(7),
+.daily-view .handsontable thead tr th:nth-child(7),
+.daily-view .ht_master thead tr th:nth-child(7),
+.daily-view table.htCore thead tr th:nth-child(7) {
     border-right: 1px solid #000 !important;
     text-align: center !important;
 }
 
 /* Border after Dinner 2 column (before drinks) */
-.daily-view .ht_master .htCore thead tr th:nth-child(8),
-.daily-view .ht_master .htCore .htCore thead tr th:nth-child(8),
-.daily-view .ht_master .wtHider .wtHolder .wtTable thead tr th:nth-child(8),
-.daily-view .handsontable .htCore thead tr th:nth-child(8),
-.daily-view .handsontable thead tr th:nth-child(8),
-.daily-view .ht_master thead tr th:nth-child(8),
-.daily-view table.htCore thead tr th:nth-child(8) {
-    border-right: 1px solid #000 !important;
-    text-align: center !important;
-}
-
-/* Border after Drinks column (before events) */
 .daily-view .ht_master .htCore thead tr th:nth-child(9),
 .daily-view .ht_master .htCore .htCore thead tr th:nth-child(9),
 .daily-view .ht_master .wtHider .wtHolder .wtTable thead tr th:nth-child(9),
@@ -529,6 +540,18 @@ body {
 .daily-view .handsontable thead tr th:nth-child(9),
 .daily-view .ht_master thead tr th:nth-child(9),
 .daily-view table.htCore thead tr th:nth-child(9) {
+    border-right: 1px solid #000 !important;
+    text-align: center !important;
+}
+
+/* Border after Drinks column (before events) */
+.daily-view .ht_master .htCore thead tr th:nth-child(10),
+.daily-view .ht_master .htCore .htCore thead tr th:nth-child(10),
+.daily-view .ht_master .wtHider .wtHolder .wtTable thead tr th:nth-child(10),
+.daily-view .handsontable .htCore thead tr th:nth-child(10),
+.daily-view .handsontable thead tr th:nth-child(10),
+.daily-view .ht_master thead tr th:nth-child(10),
+.daily-view table.htCore thead tr th:nth-child(10) {
     border-right: 1px solid #000 !important;
     text-align: center !important;
 }
@@ -964,4 +987,22 @@ input {
     #calendar .fc-daygrid-day-frame {
         min-height: 0;
     }
+}
+
+/* Day note editor modal */
+.note-modal-date {
+    margin: 0 0 0.75rem;
+    font-weight: 600;
+    color: #555;
+}
+
+#noteTextarea {
+    width: 100%;
+    min-height: 140px;
+    resize: vertical;
+    padding: 0.5rem;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    font-size: 0.95rem;
+    font-family: inherit;
 }

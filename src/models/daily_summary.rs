@@ -34,6 +34,7 @@ pub struct DailySummary {
     pub dinner: Vec<MealItem>,
     pub drinks: Vec<DrinkItem>,
     pub events: Vec<EventItem>,
+    pub note: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

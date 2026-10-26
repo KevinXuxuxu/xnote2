@@ -70,6 +70,7 @@ async fn main() -> std::io::Result<()> {
                     .configure(handlers::activities::configure)
                     .configure(handlers::activity_types::configure)
                     .configure(handlers::daily_summary::configure)
+                    .configure(handlers::day_notes::configure)
                     .configure(handlers::food_types::configure),
             )
     })

@@ -138,6 +138,11 @@ CREATE TABLE IF NOT EXISTS drink_people (
     FOREIGN KEY (people) REFERENCES people(id)
 );
 
+CREATE TABLE IF NOT EXISTS day_note (
+    date DATE PRIMARY KEY,
+    note TEXT NOT NULL
+);
+
 -- enum table initialization
 INSERT INTO location (name) VALUES ('SLU');
 INSERT INTO location (name) VALUES ('Seattle Downtown');

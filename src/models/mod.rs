@@ -1,5 +1,6 @@
 pub mod activity;
 pub mod daily_summary;
+pub mod day_note;
 pub mod detail;
 pub mod drink;
 pub mod event;

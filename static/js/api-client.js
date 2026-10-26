@@ -376,6 +376,24 @@ class ApiClient {
         return this.request(endpoint);
     }
 
+    // Day Notes API (one free-text note per day)
+    async getDayNote(date) {
+        return this.request(`/day-notes/${date}`);
+    }
+
+    async saveDayNote(date, note) {
+        return this.request(`/day-notes/${date}`, {
+            method: 'PUT',
+            body: JSON.stringify({ note })
+        });
+    }
+
+    async deleteDayNote(date) {
+        return this.request(`/day-notes/${date}`, {
+            method: 'DELETE'
+        });
+    }
+
     // Utility methods for aggregated data
     async getAllEvents() {
         try {

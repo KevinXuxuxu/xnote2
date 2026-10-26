@@ -132,6 +132,25 @@
             </div>
         </div>
 
+        <!-- Day Note Modal -->
+        <div id="noteModal" class="modal">
+            <div class="modal-content" style="max-width: 640px;">
+                <div class="modal-header">
+                    <h2>Day Note</h2>
+                    <span class="close">×</span>
+                </div>
+                <div class="modal-body">
+                    <p id="noteModalDate" class="note-modal-date"></p>
+                    <textarea id="noteTextarea" rows="6" placeholder="Anything worth remembering about this day (does not fit meals/events/drinks)..."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button id="noteSaveBtn" class="btn btn-primary">Save</button>
+                    <button id="noteClearBtn" class="btn btn-secondary">Clear</button>
+                    <button id="noteCancelBtn" class="btn btn-secondary">Cancel</button>
+                </div>
+            </div>
+        </div>
+
         <!-- Loading Overlay -->
         <div id="loadingOverlay" class="loading-overlay">
             <div class="loading-spinner"></div>
@@ -151,6 +170,7 @@
     <!-- Custom JavaScript -->
     <script src="/static/js/utils.js"></script>
     <script src="/static/js/meal-logic.js"></script>
+    <script src="/static/js/day-note-logic.js"></script>
     <script src="/static/js/form-logic.js"></script>
     <script src="/static/js/drink-logic.js"></script>
     <script src="/static/js/api-client.js"></script>

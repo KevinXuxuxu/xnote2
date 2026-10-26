@@ -61,6 +61,9 @@ The application tracks three main types of daily events:
 - **Activities**: What you did, where, with whom (sports, work, entertainment, etc.)
 - **Drinks**: What you drank and with whom
 
+Plus a free-text **day note** per day (`day_note` table) for anything that
+doesn't fit those schemas.
+
 ### Database Design Principles
 - **Mutually Exclusive Food Sources**: Each meal associates with exactly ONE of: recipe, product, or restaurant
 - **Associative Tables**: Junction tables link events to people and categorize meal types
@@ -140,16 +143,18 @@ All endpoints are under `/api/v1` unless noted.
 #### Basic CRUD
 - Full CRUD (`GET/POST /{resource}` + `GET/PUT/DELETE /{resource}/{id}`): `/meals`, `/events`, `/drinks`, `/people`, `/restaurants`, `/recipes`, `/products`, `/activities`
 - Meals additionally: `POST /api/v1/meals/batch/delete` (body: `{ meal_ids: [...] }`)
+- Day notes (keyed by date, one per day): `GET/PUT/DELETE /api/v1/day-notes/{date}` — PUT upserts (body: `{ "note": "..." }`, trimmed, empty rejected with 400)
 
 #### Enum-like Resources (GET/POST/DELETE only, keyed by name)
 - `/locations`, `/drink-options`, `/food-types`, `/activity-types`
+  (locations/food-types POST/DELETE are TODO stubs; GET is implemented)
 - `meal_time` and `meal_type` are enum tables too, but fixed and not exposed via the API
 
 #### Rich Aggregated Endpoints
 - `GET /api/v1/meals/{id}/details` - Meal with food source + people
 - `GET /api/v1/events/{id}/details` - Event with activity details + people
 - `GET /api/v1/drinks/{id}/details` - Drink with people
-- `GET /api/v1/daily-summary?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD` - one row per day (meals per meal time, drinks, formatted events); powers the daily table and calendar views (defaults to the past 30 days)
+- `GET /api/v1/daily-summary?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD` - one row per day (meals per meal time, drinks, formatted events, day note); powers the daily table and calendar views (defaults to the past 30 days)
 
 #### Health Check
 - `GET /health` - Service health status

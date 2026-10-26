@@ -125,6 +125,9 @@ function setupControlButtons() {
         };
     }
 
+    // Day-note editor modal
+    setupNoteModal();
+
     // Clear search button
     document.getElementById('clearSearchBtn').onclick = () => {
         const searchInput = document.getElementById('searchText');
@@ -173,6 +176,27 @@ function setupControlButtons() {
             }
         });
     }
+}
+
+/**
+ * Wire up the day-note editor modal (opened by double-clicking the Notes cell
+ * in the table or a note chip in the calendar view).
+ */
+function setupNoteModal() {
+    const noteModal = document.getElementById('noteModal');
+    if (!noteModal) return;
+
+    const close = () => window.eventSpreadsheet.closeNoteEditor();
+
+    noteModal.querySelector('.close').onclick = close;
+    document.getElementById('noteSaveBtn').onclick = () => window.eventSpreadsheet.saveNote();
+    document.getElementById('noteClearBtn').onclick = () => window.eventSpreadsheet.clearNote();
+    document.getElementById('noteCancelBtn').onclick = close;
+
+    // Escape closes the editor
+    document.getElementById('noteTextarea').addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') close();
+    });
 }
 
 /**
