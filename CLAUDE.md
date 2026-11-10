@@ -153,7 +153,7 @@ All endpoints are under `/api/v1` unless noted.
 
 #### Enum-like Resources (GET/POST/DELETE only, keyed by name)
 - `/locations`, `/drink-options`, `/food-types`, `/activity-types`
-  (locations/food-types POST/DELETE are TODO stubs; GET is implemented)
+  (locations/food-types are read-only: GET only)
 - `meal_time` and `meal_type` are enum tables too, but fixed and not exposed via the API
 
 #### Rich Aggregated Endpoints

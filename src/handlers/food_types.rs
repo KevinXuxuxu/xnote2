@@ -3,12 +3,7 @@ use actix_web::{web, HttpResponse, Result};
 use sqlx::PgPool;
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
-    cfg.service(
-        web::resource("/food-types")
-            .route(web::get().to(get_food_types))
-            .route(web::post().to(create_food_type)),
-    )
-    .service(web::resource("/food-types/{name}").route(web::delete().to(delete_food_type)));
+    cfg.service(web::resource("/food-types").route(web::get().to(get_food_types)));
 }
 
 async fn get_food_types(pool: web::Data<PgPool>) -> Result<HttpResponse> {
@@ -24,19 +19,4 @@ async fn get_food_types(pool: web::Data<PgPool>) -> Result<HttpResponse> {
             })))
         }
     }
-}
-
-async fn create_food_type(_pool: web::Data<PgPool>) -> Result<HttpResponse> {
-    Ok(HttpResponse::Created().json(serde_json::json!({
-        "message": "Create food type - TODO: implement"
-    })))
-}
-
-async fn delete_food_type(
-    _pool: web::Data<PgPool>,
-    _path: web::Path<String>,
-) -> Result<HttpResponse> {
-    Ok(HttpResponse::Ok().json(serde_json::json!({
-        "message": "Delete food type - TODO: implement"
-    })))
 }

@@ -285,40 +285,14 @@ class ApiClient {
         });
     }
 
-    // Locations API (enum-like)
+    // Locations API (enum-like, read-only)
     async getLocations() {
         return this.request('/locations');
     }
 
-    async createLocation(location) {
-        return this.request('/locations', {
-            method: 'POST',
-            body: JSON.stringify(location)
-        });
-    }
-
-    async deleteLocation(name) {
-        return this.request(`/locations/${encodeURIComponent(name)}`, {
-            method: 'DELETE'
-        });
-    }
-
-    // Food Types API (enum-like)
+    // Food Types API (enum-like, read-only)
     async getFoodTypes() {
         return this.request('/food-types');
-    }
-
-    async createFoodType(foodType) {
-        return this.request('/food-types', {
-            method: 'POST',
-            body: JSON.stringify(foodType)
-        });
-    }
-
-    async deleteFoodType(name) {
-        return this.request(`/food-types/${encodeURIComponent(name)}`, {
-            method: 'DELETE'
-        });
     }
 
     // Drink Options API (enum-like)

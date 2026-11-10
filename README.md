@@ -101,8 +101,7 @@ All endpoints are under `/api/v1` unless noted. Dates are `YYYY-MM-DD`.
 
 - `/locations`, `/drink-options`, `/food-types`, `/activity-types`
 
-  (`locations` and `food-types` currently only implement GET; their
-  POST/DELETE routes exist but are TODO stubs.)
+  (`locations` and `food-types` are read-only: they expose GET only.)
 
 `meal_time` (breakfast/lunch/dinner) and `meal_type` (cooked/dine-in/takeout/
 manufactured/leftover) are enum tables as well, but they are fixed and not
