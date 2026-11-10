@@ -69,6 +69,13 @@ Renderers, Handsontable column/context-menu config, modal `render*Form`,
 `beforeRowRemove` / `afterRowRemove`, event listeners and setup functions, the
 `api-client.js` fetch wrappers, and `main.js` initialization.
 
+One exception: `tests/js/spreadsheet.test.js` is a **config guard**, not a
+behaviour test. It fails if `static/js/spreadsheet.js` re-enables
+`columnSorting` / `filters` / `dropdownMenu`, because the daily view reads cell
+data as `this.filteredData[row]` with Handsontable's *visual* row index and
+would then edit and delete the wrong day's records. There is no browser
+harness, so nothing here exercises the table itself.
+
 ## Adding a new logic module
 
 1. Create `static/js/foo-logic.js` as a DOM-free UMD-lite module:

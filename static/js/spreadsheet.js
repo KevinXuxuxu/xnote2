@@ -134,9 +134,16 @@ class EventSpreadsheet {
                 }))
             ],
             rowHeaders: false,
-            columnSorting: true,
-            filters: true,
-            dropdownMenu: true,
+            // Keep header sorting/filtering off. Renderers, the context menu, delete
+            // and double-click all read `this.filteredData[row]`, where `row` is
+            // Handsontable's *visual* row: sorting reorders the view but not that
+            // array, so "Delete Event" would delete another day's event and a
+            // double-click would open the wrong editor. This view is a read-only,
+            // date-ordered report with its own toolbar filters. The manage pages do
+            // keep sorting — they read the displayed row via getDataAtRow().
+            columnSorting: false,
+            filters: false,
+            dropdownMenu: false,
             hiddenColumns: {
                 copyPasteEnabled: true,
                 indicators: true,
