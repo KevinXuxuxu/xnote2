@@ -2905,6 +2905,7 @@ dependencies = [
  "actix-files",
  "actix-rt",
  "actix-web",
+ "base64 0.22.1",
  "chrono",
  "dotenv",
  "env_logger",

@@ -1,8 +1,10 @@
 use actix_files as fs;
-use actix_web::{middleware::Logger, web, App, HttpResponse, HttpServer, Result};
+use actix_web::middleware::{self, Logger};
+use actix_web::{web, App, HttpResponse, HttpServer, Result};
 use sqlx::PgPool;
 use std::env;
 
+mod auth;
 mod config;
 mod handlers;
 mod models;
@@ -47,17 +49,26 @@ async fn main() -> std::io::Result<()> {
         .await
         .expect("Failed to connect to database");
 
+    // Empty means the API is open to whoever can reach the port. Warn, because
+    // "whoever can reach the port" is a deployment fact this log line cannot check.
+    let credential = env::var("XNOTE_AUTH").unwrap_or_default();
+    if credential.is_empty() {
+        log::warn!("XNOTE_AUTH is not set: /api/v1 has no authentication");
+    }
+
     log::info!("Starting server on http://0.0.0.0:8080");
 
     HttpServer::new(move || {
         App::new()
             .app_data(web::Data::new(pool.clone()))
+            .app_data(web::Data::new(credential.clone()))
             .wrap(Logger::default())
             .route("/", web::get().to(index))
             .route("/health", web::get().to(health))
-            .service(fs::Files::new("/static", "./static").show_files_listing())
+            .service(fs::Files::new("/static", "./static"))
             .service(
                 web::scope("/api/v1")
+                    .wrap(middleware::from_fn(auth::require_auth))
                     .configure(handlers::meals::configure)
                     .configure(handlers::events::configure)
                     .configure(handlers::people::configure)

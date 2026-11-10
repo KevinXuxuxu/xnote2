@@ -26,7 +26,7 @@ XNote is a personal daily-events tracker: a small web app for logging what you a
 
    ```bash
    cp .env.example .env
-   # set DATABASE_URL (and optionally RUST_LOG)
+   # set DATABASE_URL (and optionally RUST_LOG, XNOTE_AUTH)
    ```
 
 3. **Run**:
@@ -37,6 +37,23 @@ XNote is a personal daily-events tracker: a small web app for logging what you a
 
    The server listens on `http://0.0.0.0:8080`. The web UI is served at `/`,
    the API under `/api/v1`, and a health check at `/health`.
+
+### Authentication
+
+There is no login and no per-user data: the whole API is one shared space. If
+anything other than your own machine can reach port 8080, set
+
+```bash
+XNOTE_AUTH=user:password   # in .env
+```
+
+and every `/api/v1` request must carry that credential (HTTP Basic). A browser
+gets a `401` + `WWW-Authenticate` and shows its own login dialog, so the UI
+needs no change; `/health` and `/static` stay open. With the variable unset the
+API is unauthenticated — which is fine only on a machine or VPN where nobody
+else can reach the port. Basic re-sends the password on every request, so if
+the service is ever reachable over a network you do not trust, terminate TLS in
+front of it (or do the auth there).
 
 > **Note**: SQLx's `query!` macro validates queries against the database at
 > **compile time**, so `cargo build` also needs a reachable `DATABASE_URL`.

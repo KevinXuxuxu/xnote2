@@ -71,6 +71,12 @@ doesn't fit those schemas.
 
 ### API Architecture
 
+#### Authentication
+`src/auth.rs` holds one middleware (`require_auth`) wrapped around the
+`/api/v1` scope. It is active only when `XNOTE_AUTH=user:password` is set; with
+the variable unset the API is unauthenticated (HTTP Basic, and `/health` plus
+`/static` are never gated). `tests/auth_test.rs` covers both modes.
+
 #### Endpoint Patterns
 - **Simple CRUD**: `/api/v1/{resource}` and `/api/v1/{resource}/{id}`
 - **Rich Details**: `/api/v1/{resource}/{id}/details` - aggregated responses with full context
