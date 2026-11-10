@@ -69,13 +69,13 @@ class PeopleForm {
             <form id="personForm">
                 <div class="form-group">
                     <label for="personName">Name <span style="color: red;">*</span></label>
-                    <input type="text" id="personName" name="name" required placeholder="Enter person's name" value="${name}">
+                    <input type="text" id="personName" name="name" required placeholder="Enter person's name" value="${window.escapeLogic.escapeHtml(name)}">
                 </div>
                 
                 <div class="form-group">
                     <label for="personNotes">Notes (Optional)</label>
                     <textarea id="personNotes" name="notes" rows="4" 
-                              placeholder="Any additional information about this person">${notes}</textarea>
+                              placeholder="Any additional information about this person">${window.escapeLogic.escapeHtml(notes)}</textarea>
                 </div>
             </form>
         `;

@@ -342,7 +342,7 @@ class DetailForms {
                 
                 <div class="form-group">
                     <label for="mealNotes">Notes</label>
-                    <textarea id="mealNotes" name="notes" placeholder="Additional notes...">${mealNotes}</textarea>
+                    <textarea id="mealNotes" name="notes" placeholder="Additional notes...">${window.escapeLogic.escapeHtml(mealNotes)}</textarea>
                 </div>
             </form>
         `;
@@ -421,7 +421,7 @@ class DetailForms {
                         <label for="recipeSelect">Recipes</label>
                         <select id="recipeSelect" name="recipes" multiple>
                             ${this.enumData.recipes.map(recipe =>
-                    `<option value="${recipe.id}" ${selectedIds.has(recipe.id) ? 'selected' : ''}>${recipe.name}</option>`
+                    `<option value="${recipe.id}" ${selectedIds.has(recipe.id) ? 'selected' : ''}>${window.escapeLogic.escapeHtml(recipe.name)}</option>`
                 ).join('')}
                         </select>
                     </div>
@@ -433,7 +433,7 @@ class DetailForms {
                         <label for="productSelect">Products</label>
                         <select id="productSelect" name="products" multiple>
                             ${this.enumData.products.map(product =>
-                    `<option value="${product.id}" ${selectedIds.has(product.id) ? 'selected' : ''}>${product.name}</option>`
+                    `<option value="${product.id}" ${selectedIds.has(product.id) ? 'selected' : ''}>${window.escapeLogic.escapeHtml(product.name)}</option>`
                 ).join('')}
                         </select>
                     </div>
@@ -445,7 +445,7 @@ class DetailForms {
                         <label for="restaurantSelect">Restaurants</label>
                         <select id="restaurantSelect" name="restaurants" multiple>
                             ${this.enumData.restaurants.map(restaurant =>
-                    `<option value="${restaurant.id}" ${selectedIds.has(restaurant.id) ? 'selected' : ''}>${restaurant.name}</option>`
+                    `<option value="${restaurant.id}" ${selectedIds.has(restaurant.id) ? 'selected' : ''}>${window.escapeLogic.escapeHtml(restaurant.name)}</option>`
                 ).join('')}
                         </select>
                     </div>
@@ -471,7 +471,7 @@ class DetailForms {
                     </div>
                     <div class="form-group">
                         <label for="eventMeasure">Measure</label>
-                        <input type="text" id="eventMeasure" name="measure" value="${data.measure || ''}" placeholder="e.g., 30 minutes, 5 km">
+                        <input type="text" id="eventMeasure" name="measure" value="${window.escapeLogic.escapeHtml(data.measure)}" placeholder="e.g., 30 minutes, 5 km">
                     </div>
                 </div>
                 
@@ -480,14 +480,14 @@ class DetailForms {
                     <select id="eventActivity" name="activity" required>
                         <option value="">Select an activity</option>
                         ${this.enumData.activities.map(activity =>
-            `<option value="${activity.id}" ${data.activity?.id === activity.id ? 'selected' : ''}>${activity.name} (${activity.type})</option>`
+            `<option value="${activity.id}" ${data.activity?.id === activity.id ? 'selected' : ''}>${window.escapeLogic.escapeHtml(`${activity.name} (${activity.type})`)}</option>`
         ).join('')}
                     </select>
                 </div>
                 
                 <div class="form-group">
                     <label for="eventLocation">Location</label>
-                    <input type="text" id="eventLocation" name="location" value="${data.location || ''}" placeholder="Enter location">
+                    <input type="text" id="eventLocation" name="location" value="${window.escapeLogic.escapeHtml(data.location)}" placeholder="Enter location">
                 </div>
                 
                 <div class="form-group">
@@ -499,7 +499,7 @@ class DetailForms {
                 
                 <div class="form-group">
                     <label for="eventNotes">Notes</label>
-                    <textarea id="eventNotes" name="notes" placeholder="Additional notes...">${data.notes || ''}</textarea>
+                    <textarea id="eventNotes" name="notes" placeholder="Additional notes...">${window.escapeLogic.escapeHtml(data.notes)}</textarea>
                 </div>
             </form>
         `;
@@ -542,7 +542,7 @@ class DetailForms {
                     <label for="drinkName">Drinks</label>
                     <select id="drinkName" name="drinks" multiple required>
                         ${this.enumData.drinkOptions.map(option =>
-            `<option value="${option.name}" ${selectedNames.includes(option.name) ? 'selected' : ''}>${option.name}</option>`
+            `<option value="${window.escapeLogic.escapeHtml(option.name)}" ${selectedNames.includes(option.name) ? 'selected' : ''}>${window.escapeLogic.escapeHtml(option.name)}</option>`
         ).join('')}
                     </select>
                 </div>
@@ -563,7 +563,7 @@ class DetailForms {
     renderPeopleOptions(selectedPeople = []) {
         const selectedIds = selectedPeople.map(p => p.id);
         return this.enumData.people.map(person =>
-            `<option value="${person.id}" ${selectedIds.includes(person.id) ? 'selected' : ''}>${person.name}</option>`
+            `<option value="${person.id}" ${selectedIds.includes(person.id) ? 'selected' : ''}>${window.escapeLogic.escapeHtml(person.name)}</option>`
         ).join('');
     }
 

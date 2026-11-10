@@ -46,6 +46,7 @@ meal-logic.js   | 100.00 |    91.54 |  100.00 |
 | `static/js/day-note-logic.js` | Day-note normalization, save/delete/no-op planning (`planNoteChange`), cell preview truncation | `tests/js/day-note-logic.test.js` |
 | `static/js/drink-logic.js` | Drink edit reconcile (`planDrinkReconcile`), selected names, form payloads | `tests/js/drink-logic.test.js` |
 | `static/js/form-logic.js` | Edit-mode detection and post-save modal decision (shared by meal/event/drink) | `tests/js/form-logic.test.js` |
+| `static/js/escape-logic.js` | `escapeHtml` for the modal form templates (names, notes and locations are pasted into `innerHTML`) | `tests/js/escape-logic.test.js` |
 
 ### Testable logic still inside page classes (not yet extracted)
 
@@ -68,6 +69,14 @@ Renderers, Handsontable column/context-menu config, modal `render*Form`,
 `showDuplicateConfirmation` (`confirm`), `onCellChange` /
 `beforeRowRemove` / `afterRowRemove`, event listeners and setup functions, the
 `api-client.js` fetch wrappers, and `main.js` initialization.
+
+Two guards do exist over that layer, because a missing script tag or a re-enabled
+column sort breaks a page silently and cannot be caught by a Node test:
+`tests/js/escape-logic.test.js` checks that every page running a script which
+calls `window.escapeLogic` loads `escape-logic.js` first, and
+`tests/js/spreadsheet.test.js` checks that the daily table keeps
+`columnSorting` / `filters` / `dropdownMenu` off (its renderers, context menu and
+delete paths index `this.filteredData[row]` with Handsontable's *visual* row).
 
 One exception: `tests/js/spreadsheet.test.js` is a **config guard**, not a
 behaviour test. It fails if `static/js/spreadsheet.js` re-enables

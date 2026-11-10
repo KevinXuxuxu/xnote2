@@ -90,7 +90,7 @@ class ActivityForm {
             <form id="activityForm">
                 <div class="form-group">
                     <label for="activityName">Name <span style="color: red;">*</span></label>
-                    <input type="text" id="activityName" name="name" required placeholder="Enter activity name" value="${name}">
+                    <input type="text" id="activityName" name="name" required placeholder="Enter activity name" value="${window.escapeLogic.escapeHtml(name)}">
                 </div>
                 
                 <div class="form-group">
@@ -98,7 +98,7 @@ class ActivityForm {
                     <select id="activityType" name="type" required>
                         <option value="">Select or enter activity type</option>
                         ${this.enumData.activityTypes.map(activityType =>
-            `<option value="${activityType.name}" ${activityType.name === type ? 'selected' : ''}>${activityType.name}</option>`
+            `<option value="${window.escapeLogic.escapeHtml(activityType.name)}" ${activityType.name === type ? 'selected' : ''}>${window.escapeLogic.escapeHtml(activityType.name)}</option>`
         ).join('')}
                     </select>
                 </div>

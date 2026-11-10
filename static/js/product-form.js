@@ -67,7 +67,7 @@ class ProductForm {
             <form id="productForm">
                 <div class="form-group">
                     <label for="productName">Name <span style="color: red;">*</span></label>
-                    <input type="text" id="productName" name="name" required placeholder="Enter product name" value="${name}">
+                    <input type="text" id="productName" name="name" required placeholder="Enter product name" value="${window.escapeLogic.escapeHtml(name)}">
                 </div>
             </form>
         `;

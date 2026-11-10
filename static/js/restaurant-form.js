@@ -101,7 +101,7 @@ class RestaurantForm {
             <form id="restaurantForm">
                 <div class="form-group">
                     <label for="restaurantName">Name <span style="color: red;">*</span></label>
-                    <input type="text" id="restaurantName" name="name" required placeholder="Enter restaurant name" value="${name}">
+                    <input type="text" id="restaurantName" name="name" required placeholder="Enter restaurant name" value="${window.escapeLogic.escapeHtml(name)}">
                 </div>
                 
                 <div class="form-group">
@@ -109,7 +109,7 @@ class RestaurantForm {
                     <select id="restaurantLocation" name="location">
                         <option value="">Select or enter location</option>
                         ${this.enumData.locations.map(loc =>
-            `<option value="${loc.name}" ${loc.name === location ? 'selected' : ''}>${loc.name}</option>`
+            `<option value="${window.escapeLogic.escapeHtml(loc.name)}" ${loc.name === location ? 'selected' : ''}>${window.escapeLogic.escapeHtml(loc.name)}</option>`
         ).join('')}
                     </select>
                 </div>
@@ -119,7 +119,7 @@ class RestaurantForm {
                     <select id="restaurantType" name="type" required>
                         <option value="">Select or enter food type</option>
                         ${this.enumData.foodTypes.map(foodType =>
-            `<option value="${foodType.name}" ${foodType.name === type ? 'selected' : ''}>${foodType.name}</option>`
+            `<option value="${window.escapeLogic.escapeHtml(foodType.name)}" ${foodType.name === type ? 'selected' : ''}>${window.escapeLogic.escapeHtml(foodType.name)}</option>`
         ).join('')}
                     </select>
                 </div>

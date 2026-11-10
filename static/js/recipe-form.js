@@ -70,25 +70,25 @@ class RecipeForm {
             <form id="recipeForm">
                 <div class="form-group">
                     <label for="recipeName">Name <span style="color: red;">*</span></label>
-                    <input type="text" id="recipeName" name="name" required placeholder="Enter recipe name" value="${name}">
+                    <input type="text" id="recipeName" name="name" required placeholder="Enter recipe name" value="${window.escapeLogic.escapeHtml(name)}">
                 </div>
                 
                 <div class="form-group">
                     <label for="recipeIngredients">Ingredients <span style="color: red;">*</span></label>
                     <textarea id="recipeIngredients" name="ingredients" required rows="4" 
-                              placeholder="List ingredients (one per line or comma-separated)">${ingredients}</textarea>
+                              placeholder="List ingredients (one per line or comma-separated)">${window.escapeLogic.escapeHtml(ingredients)}</textarea>
                 </div>
                 
                 <div class="form-group">
                     <label for="recipeProcedure">Procedure <span style="color: red;">*</span></label>
                     <textarea id="recipeProcedure" name="procedure" required rows="6" 
-                              placeholder="Describe cooking steps">${procedure}</textarea>
+                              placeholder="Describe cooking steps">${window.escapeLogic.escapeHtml(procedure)}</textarea>
                 </div>
                 
                 <div class="form-group">
                     <label for="recipeCautions">Cautions (Optional)</label>
                     <textarea id="recipeCautions" name="cautions" rows="3" 
-                              placeholder="Any warnings, allergies, or special notes">${cautions}</textarea>
+                              placeholder="Any warnings, allergies, or special notes">${window.escapeLogic.escapeHtml(cautions)}</textarea>
                 </div>
             </form>
         `;
