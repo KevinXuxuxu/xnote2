@@ -82,7 +82,9 @@ One exception: `tests/js/spreadsheet.test.js` is a **config guard**, not a
 behaviour test. It fails if `static/js/spreadsheet.js` re-enables
 `columnSorting` / `filters` / `dropdownMenu`, because the daily view reads cell
 data as `this.filteredData[row]` with Handsontable's *visual* row index and
-would then edit and delete the wrong day's records. There is no browser
+would then edit and delete the wrong day's records. It also checks that the `DAILY_HIDDEN_COLUMNS`
+list still covers every non-activity column, which is what the `#` toolbar button
+hides (the day-note column was missing from it once). There is no browser
 harness, so nothing here exercises the table itself.
 
 ## Adding a new logic module

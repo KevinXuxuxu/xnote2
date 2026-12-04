@@ -1,6 +1,19 @@
 /**
  * Main Spreadsheet Component using Handsontable
  */
+
+/**
+ * What the toolbar "#" button hides: the day note, the six meal columns and
+ * drinks — everything that is not Date, Day or an Event column, so the table
+ * shifts left to show only the activities.
+ *
+ * `hiddenColumns` takes *visual* column indexes, and a hidden column keeps its
+ * visual index, so these numbers are the same `col` numbers the double-click and
+ * context-menu code compares against. The day-note column was added at index 2
+ * without joining this list, which left it on screen when "#" was used.
+ */
+const DAILY_HIDDEN_COLUMNS = [2, 3, 4, 5, 6, 7, 8, 9];
+
 class EventSpreadsheet {
     constructor(containerId) {
         this.containerId = containerId;
@@ -1084,25 +1097,21 @@ class EventSpreadsheet {
     }
 
     /**
-     * Toggle visibility of meal and drink columns
+     * Toggle visibility of the note, meal and drink columns
      */
     toggleMealsAndDrinksColumns() {
         if (!this.hotInstance) return;
-
-        // Columns to hide: Breakfast 1, Breakfast 2, Lunch 1, Lunch 2, Dinner 1, Dinner 2, Drinks
-        // Column indices: 3, 4, 5, 6, 7, 8, 9
-        const mealAndDrinkColumns = [3, 4, 5, 6, 7, 8, 9];
 
         // Access the hiddenColumns plugin instance
         const hiddenColumnsPlugin = this.hotInstance.getPlugin('hiddenColumns');
 
         if (this.mealsAndDrinksHidden) {
             // Show the columns
-            hiddenColumnsPlugin.showColumns(mealAndDrinkColumns);
+            hiddenColumnsPlugin.showColumns(DAILY_HIDDEN_COLUMNS);
             this.mealsAndDrinksHidden = false;
         } else {
             // Hide the columns
-            hiddenColumnsPlugin.hideColumns(mealAndDrinkColumns);
+            hiddenColumnsPlugin.hideColumns(DAILY_HIDDEN_COLUMNS);
             this.mealsAndDrinksHidden = true;
         }
 
@@ -1116,15 +1125,11 @@ class EventSpreadsheet {
     reapplyColumnHiding() {
         if (!this.hotInstance) return;
 
-        // Columns to hide: Breakfast 1, Breakfast 2, Lunch 1, Lunch 2, Dinner 1, Dinner 2, Drinks
-        // Column indices: 3, 4, 5, 6, 7, 8, 9
-        const mealAndDrinkColumns = [3, 4, 5, 6, 7, 8, 9];
-
         // Access the hiddenColumns plugin instance
         const hiddenColumnsPlugin = this.hotInstance.getPlugin('hiddenColumns');
 
         // Hide the columns (we know they should be hidden because mealsAndDrinksHidden is true)
-        hiddenColumnsPlugin.hideColumns(mealAndDrinkColumns);
+        hiddenColumnsPlugin.hideColumns(DAILY_HIDDEN_COLUMNS);
 
         // Re-render to see the changes
         this.hotInstance.render();

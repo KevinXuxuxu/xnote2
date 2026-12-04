@@ -40,3 +40,42 @@ test('daily table does not enable header sorting, filtering or the header menu',
         'dropdownMenu is the header menu that exposes sorting/filtering'
     );
 });
+
+/**
+ * The "#" toolbar button hides every column that is not Date, Day or an Event,
+ * so the table shifts left to the activities. The day-note column was added at
+ * index 2 and was missing from that list, so "#" left it on screen.
+ */
+test('"#" hides the day note together with the meal and drink columns', () => {
+    const headerBlock = source.match(/colHeaders:\s*\[([\s\S]*?)\]/);
+    assert.ok(headerBlock, 'colHeaders block not found — update this test');
+    const headers = [...headerBlock[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+
+    const hiddenBlock = source.match(/DAILY_HIDDEN_COLUMNS\s*=\s*\[([^\]]+)\]/);
+    assert.ok(hiddenBlock, 'DAILY_HIDDEN_COLUMNS not found — update this test');
+    const hidden = hiddenBlock[1]
+        .split(',')
+        .map((value) => Number(value.trim()))
+        .filter((value) => Number.isInteger(value));
+
+    const notes = headers.indexOf('Notes');
+    assert.ok(notes !== -1, 'no Notes column in colHeaders — update this test');
+    assert.ok(
+        hidden.includes(notes),
+        `the Notes column (index ${notes}) must hide with "#", hidden: [${hidden}]`
+    );
+
+    // Everything that is not a date, a day name or an activity column.
+    const expected = headers
+        .map((name, index) => ({ name, index }))
+        .filter(({ name }) => name !== 'Date' && name !== 'Day' && !/^Event \d+$/.test(name))
+        .map(({ index }) => index);
+    assert.deepEqual(hidden, expected, `"#" must hide exactly the non-activity columns`);
+
+    // One shared list, so the toggle and the reload cannot drift apart again.
+    assert.doesNotMatch(
+        source,
+        /const mealAndDrinkColumns = /,
+        'keep one shared column list instead of a copy per method'
+    );
+});
