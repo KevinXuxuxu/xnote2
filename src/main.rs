@@ -1,5 +1,5 @@
 use actix_files as fs;
-use actix_web::middleware::{self, Logger};
+use actix_web::middleware::{self, DefaultHeaders, Logger};
 use actix_web::{web, App, HttpResponse, HttpServer, Result};
 use sqlx::PgPool;
 use std::env;
@@ -63,6 +63,14 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(pool.clone()))
             .app_data(web::Data::new(credential.clone()))
             .wrap(Logger::default())
+            // Rollout fix: asset URLs are unhashed (no build step), so a browser that
+            // never revalidates keeps running the previous version. `no-cache` means
+            // "always ask" — unchanged files still come back as an empty 304 because
+            // actix-files sends ETag/Last-Modified. Without this header Chrome invents
+            // its own freshness window from Last-Modified (10% of the file's age, so
+            // days) and serves stale HTML/JS/CSS without ever hitting the server.
+            // Guarded by tests/static_cache_test.rs.
+            .wrap(DefaultHeaders::new().add(("Cache-Control", "no-cache")))
             .route("/", web::get().to(index))
             .route("/health", web::get().to(health))
             .service(fs::Files::new("/static", "./static"))

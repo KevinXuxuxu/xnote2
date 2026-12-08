@@ -414,13 +414,6 @@ window.addEventListener('error', function (e) {
     }, 5000);
 });
 
-// Service worker registration for offline capabilities (future enhancement)
-if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/static/sw.js').catch(e => {
-        console.log('Service worker registration failed:', e);
-    });
-}
-
 // Utility functions
 window.utils = {
     formatDate: function (dateString) {

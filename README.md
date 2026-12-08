@@ -146,7 +146,8 @@ tested in Node; the page classes are thin wrappers around them.
 
 - **Backend** (`tests/*.rs`) — one integration-test file per resource. Each test
   rebuilds the schema in the scratch `xnote_test` database and drives the Actix
-  app with `actix_web::test`.
+  app with `actix_web::test`. `tests/static_cache_test.rs` is the exception: it
+  only checks the cache headers on `static/` and needs no database.
 - **Frontend** (`tests/js/*.test.js`) — `node --test` unit tests for the
   `*-logic.js` modules; no npm dependencies. `tests/js/inventory.test.js`
   enforces the module↔test pairing and `tests/js/README.md` is the inventory of
@@ -159,3 +160,20 @@ tested in Node; the page classes are thin wrappers around them.
 - `release.sh` — builds the release binary in that container, then builds and
   pushes an image to `cr.local.fzxu.me:5000/xnote`. The `Dockerfile` is
   ubuntu:22.04 + the compiled binary + `static/`.
+
+### Static file caching
+
+There is no build step and asset URLs never change (`/static/js/main.js` is the
+same URL in every release), so nothing in a stale browser cache is ever forced
+out by a new name. Every response — `/`, `/static/**`, `/health`, `/api/v1/**`
+— therefore carries `Cache-Control: no-cache`, added by one `DefaultHeaders`
+wrap in `main.rs`. The browser must revalidate, and an unchanged file costs one
+empty `304` because `actix-files` sends `ETag`/`Last-Modified` by default.
+Without that header Chrome invents its own freshness window (10% of the age
+since `Last-Modified`, so days for these files) and serves the previous build
+straight from the disk cache after a rollout.
+
+`tests/static_cache_test.rs` fails if the header or the `304` path goes away.
+If a rollout ever looks broken in an **incognito** window too, it is not
+browser caching — look at what is actually serving the old files (a container
+that was not replaced, or a proxy/CDN in front of it).
